@@ -1,0 +1,17 @@
+{
+  "name": "sunvine-ev-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "app:dev": "node tool/android-app.mjs dev",
+    "app:debug": "node tool/android-app.mjs debug",
+    "app:install": "node tool/android-app.mjs install",
+    "app:logs": "node tool/android-app.mjs logs",
+    "setup": "dart run tool/setup.dart",
+    "check": "dart run tool/check.dart",
+    "format": "dart run tool/check.dart --format",
+    "analyze": "flutter analyze",
+    "test": "flutter test"
+  }
+}

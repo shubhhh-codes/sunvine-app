@@ -7,7 +7,7 @@
 - 2026-12-03 [USER] Preserve existing imports; change imports only for a new required dependency. Tools handle formatting; agents do not manually format.
 - 2026-12-03 [USER] Discuss and qualify new open-source/self-hosted library selections with the user before adoption.
 - 2026-12-17 [TOOL] Now: Real OpenStreetMap (`flutter_map` + `latlong2`) + official `sunvine.in` colors (`#B0CB1F`, `#000712`, `#F4F0DF`) + responsive UI prototype passing `tool/check.dart`.
-- 2026-12-17 [USER] Next: run prototype on Android device (`flutter run --dart-define-from-file=config/development.example.json`) and review UX before backend/library selection.
+- 2026-12-17 [USER] Next: run prototype on Android device (`npm run app:dev`) and review UX before backend/library selection.
 - 2026-12-03 [USER] Open questions: library/provider choices, pilot hardware and OCPP version, account recovery, merchant setup, and billing exceptions are UNCONFIRMED.
 
 ## Decisions
@@ -25,6 +25,7 @@
 - 2026-12-03 [TOOL] Verified clean pre-commit acceptance and force-staged private-config rejection using an isolated temporary index; fixtures removed.
 - 2026-12-17 [CODE] Integrated real interactive `FlutterMap` (`map_canvas.dart`, `map_home_screen.dart`), `sunvine.in` color tokens (`app_tokens.dart`), `INTERNET` permission, and responsive layouts across auth/discovery/wallet.
 - 2026-12-17 [TOOL] `dart run tool/check.dart` passed across all 89 paths (300-line cap, formatting, `flutter analyze`, and 6 tests).
+- 2026-12-17 [CODE] Added `package.json` (`app:dev`, `app:debug`, `app:install`, `app:logs`, `setup`, `check`, `format`, `analyze`, `test`) and `tool/android-app.mjs` (239 lines). Release signing/Shorebird/iOS scripts omitted per scaffold/MVP rules.
 
 ## Now / Next
 - 2026-12-03 [TOOL] Now: ready for review of the completed foundation; no customer feature is implemented beyond the shell.
@@ -54,4 +55,4 @@
 - 2026-12-03 [TOOL] flutter build apk --debug --dart-define-from-file=config/development.example.json succeeded; APK at build/app/outputs/flutter-apk/app-debug.apk.
 - 2026-12-03 [TOOL] Largest Dart source file: 100 physical lines. APP_ENV missing/invalid input rejection covered by tests.
 - 2026-12-17 [TOOL] `flutter pub get` resolved `material_ui` and `flutter_lints` cleanly.
-- 2026-12-17 [TOOL] `dart run tool/check.dart` passed: source policies (89 paths, <=300 lines), `dart format` (38 files, 0 changed), `flutter analyze` (0 issues), `flutter test` (6/6 passed).
+- 2026-12-17 [TOOL] `node --check tool/android-app.mjs` (239 lines) and `npm run check` (`dart run tool/check.dart`) passed (91 paths, 38 formatted files, 0 analyze issues, 6/6 tests).

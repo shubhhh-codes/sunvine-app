@@ -1,4 +1,6 @@
+import 'package:flutter_map/flutter_map.dart' as osm;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:latlong2/latlong.dart' as latlong;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_tokens.dart';
@@ -20,6 +22,7 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
   final PageController _carouselController = PageController(
     viewportFraction: 0.88,
   );
+  final osm.MapController _osmController = osm.MapController();
   GoogleMapController? _mapController;
   String _selectedVehicle = '2-Wheeler';
   bool _onlyAvailable = true;
@@ -31,6 +34,7 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
   @override
   void dispose() {
     _carouselController.dispose();
+    _osmController.dispose();
     _mapController?.dispose();
     super.dispose();
   }
@@ -45,6 +49,13 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
 
   void _focusStation(PrototypeStation station) {
     setState(() => _selectedStationId = station.id);
+    if (useOpenStreetMap) {
+      _osmController.move(
+        latlong.LatLng(station.latitude, station.longitude),
+        14.4,
+      );
+      return;
+    }
     _mapController?.animateCamera(
       CameraUpdate.newLatLngZoom(
         LatLng(station.latitude, station.longitude),
@@ -76,6 +87,7 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
             PrototypeMapCanvas(
               stations: filtered,
               selectedStationId: _selectedStationId,
+              osmController: _osmController,
               onMapCreated: (controller) => _mapController = controller,
               onSelectStation: (s) {
                 _focusStation(s);
@@ -116,12 +128,24 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
                 borderRadius: BorderRadius.circular(14),
                 elevation: 3,
                 child: InkWell(
-                  onTap: () => _mapController?.animateCamera(
-                    CameraUpdate.newLatLngZoom(
-                      const LatLng(prototypeUserLat, prototypeUserLng),
-                      13.8,
-                    ),
-                  ),
+                  onTap: () {
+                    if (useOpenStreetMap) {
+                      _osmController.move(
+                        const latlong.LatLng(
+                          prototypeUserLat,
+                          prototypeUserLng,
+                        ),
+                        13.8,
+                      );
+                      return;
+                    }
+                    _mapController?.animateCamera(
+                      CameraUpdate.newLatLngZoom(
+                        const LatLng(prototypeUserLat, prototypeUserLng),
+                        13.8,
+                      ),
+                    );
+                  },
                   borderRadius: BorderRadius.circular(14),
                   child: const SizedBox(
                     width: 46,

@@ -198,10 +198,22 @@ function readDotEnv(path) {
   return values;
 }
 
+function osmFallbackArgs(reason) {
+  requireFile(devConfigPath, 'Restore config/development.example.json.');
+  console.log(`${reason}; using OpenStreetMap (flutter_map) for free testing.`);
+  return [
+    '--dart-define-from-file=config/development.example.json',
+    '--dart-define=USE_OSM=true',
+  ];
+}
+
 function dartDefineArgs(isProd = false) {
   const sourcePath = isProd && existsSync(envProdPath) ? envProdPath : envLocalPath;
   const sourceName =
     sourcePath === envProdPath ? '.env.production' : '.env.local';
+  if (!isProd && !existsSync(sourcePath)) {
+    return osmFallbackArgs('No .env.local found');
+  }
   requireFile(
     sourcePath,
     'Copy .env.example to .env.local at the repo root and set GOOGLE_MAPS_API_KEY.',
@@ -209,6 +221,9 @@ function dartDefineArgs(isProd = false) {
   const envValues = readDotEnv(sourcePath);
   const mapsKey = envValues.GOOGLE_MAPS_API_KEY ?? '';
   if (!mapsKey || mapsKey === 'your_google_maps_android_api_key') {
+    if (!isProd) {
+      return osmFallbackArgs(`No valid GOOGLE_MAPS_API_KEY in ${sourceName}`);
+    }
     throw new Error(
       `Set a valid GOOGLE_MAPS_API_KEY in ${sourceName} before running.`,
     );

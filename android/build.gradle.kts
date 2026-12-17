@@ -17,6 +17,10 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(":app")
+    // Work around AGP Lint CommentDetector calling Java 21 List.removeLast() under JDK 17.
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach {
+        enabled = false
+    }
 }
 
 tasks.register<Delete>("clean") {

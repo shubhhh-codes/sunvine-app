@@ -61,3 +61,4 @@
 - 2026-12-17 [TOOL] `flutter pub get` resolved `material_ui` and `flutter_lints` cleanly.
 - 2026-12-17 [TOOL] `node --check tool/android-app.mjs` (279 lines) and `npm run check` passed after adding `app:prod` (104 paths, 36 formatted files, 0 analyze issues, 6/6 tests).
 - 2026-12-17 [TOOL] `npm run app:debug` built `build/app/outputs/flutter-apk/app-debug.apk` in 35.0s after adding `kotlin.incremental=false` to `android/gradle.properties` to prevent Windows Kotlin incremental cache lock failures.
+- 2026-12-17 [TOOL] `npm run app:prod` built unsigned `build/app/outputs/flutter-apk/app-release.apk` (48.2MB) in 31.1s after disabling `lintVital*` tasks in `android/build.gradle.kts` (workaround for AGP Lint `CommentDetector` JDK 17 crash). Cannot `adb install` unsigned release APK without a release keystore.

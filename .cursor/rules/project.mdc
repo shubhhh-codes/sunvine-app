@@ -1,0 +1,17 @@
+---
+description: Sunvine EV project-wide business, continuity, import, and modularity rules
+alwaysApply: true
+---
+
+Read and follow root `AGENTS.md`, `CONTINUITY.md`, and `docs/BUSINESS_GOALS.md`. These are the canonical instructions; do not duplicate the ledger or import sibling-repository policies.
+
+- Never re-order or touch imports unless you are adding a new dependency. Preserve existing order.
+- Do not format, linter will run after you. Use the documented tool-owned formatter workflow; do not organize imports or perform cleanup-only edits.
+- No first-party code file over 300 physical lines. Keep entrypoints stable and split responsibilities.
+- No silent development fallbacks and no empty try/catch blocks.
+- Discuss and qualify new library/provider selections with the user before adoption.
+- Design UI for end-user tasks, not the database schema.
+- Wallet, billing, payment verification, connector reservations, and charging authority belong on the backend.
+- Charging/payment is for owned stations; external stations are discovery-only.
+- Never treat start/stop timeouts or checkout callbacks as confirmed business success.
+- Chat in Roman-script Hinglish; source/docs in English.

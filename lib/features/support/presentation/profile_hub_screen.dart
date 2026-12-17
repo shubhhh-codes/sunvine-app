@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../auth/data/auth_session_store.dart';
 import '../../auth/presentation/login_screen.dart';
+import '../../history/presentation/sessions_screen.dart';
 import 'miles_membership_screen.dart';
 import 'sparky_assistant_screen.dart';
 
@@ -112,10 +113,10 @@ class ProfileHubScreen extends StatelessWidget {
                       _QuickTile(
                         icon: Icons.receipt_long_rounded,
                         label: 'Sessions',
-                        onTap: () => _pushSimple(
-                          context,
-                          'Charging Sessions',
-                          Icons.ev_station_rounded,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SessionsScreen(),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),

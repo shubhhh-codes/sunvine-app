@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_tokens.dart';
-import '../../../shared/widgets/sunvine_widgets.dart';
-import '../data/prototype_stations.dart';
-import 'station_detail_tabs.dart';
+import '../../../../app/theme/app_tokens.dart';
+import '../../../../shared/widgets/sunvine_widgets.dart';
+import '../../data/prototype_stations.dart';
+import '../widgets/station_detail_tabs.dart';
 
 class StationDetailScreen extends StatefulWidget {
   const StationDetailScreen({required this.station, super.key});

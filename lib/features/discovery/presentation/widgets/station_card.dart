@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_tokens.dart';
-import '../../../shared/widgets/sunvine_widgets.dart';
-import '../data/prototype_stations.dart';
+import '../../../../app/theme/app_tokens.dart';
+import '../../../../shared/widgets/sunvine_widgets.dart';
+import '../../data/prototype_stations.dart';
 
 class StationCard extends StatelessWidget {
   const StationCard({required this.station, required this.onTap, super.key});

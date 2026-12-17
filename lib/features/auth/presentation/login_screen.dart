@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../shared/widgets/sunvine_widgets.dart';
 import '../../home/presentation/root_shell.dart';
+import '../data/auth_session_store.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -17,8 +18,10 @@ class _LoginScreenState extends State<LoginScreen> {
   );
   bool _acceptedTerms = true;
 
-  void _enterPrototype() {
+  Future<void> _enterPrototype() async {
     if (!_acceptedTerms) return;
+    await const AuthSessionStore().markLoggedIn(_phoneController.text.trim());
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(builder: (_) => const RootShell()),
     );

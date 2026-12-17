@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../auth/data/auth_session_store.dart';
+import '../../auth/presentation/login_screen.dart';
 import 'miles_membership_screen.dart';
 import 'sparky_assistant_screen.dart';
 
@@ -187,6 +189,27 @@ class ProfileHubScreen extends StatelessWidget {
                             'Reservations',
                             Icons.calendar_month_rounded,
                           ),
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(
+                            Icons.logout_rounded,
+                            color: SunvineColors.error,
+                          ),
+                          title: const Text(
+                            'Logout',
+                            style: TextStyle(color: SunvineColors.error),
+                          ),
+                          onTap: () async {
+                            await const AuthSessionStore().clearSession();
+                            if (!context.mounted) return;
+                            Navigator.of(context).pushAndRemoveUntil(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const LoginScreen(),
+                              ),
+                              (_) => false,
+                            );
+                          },
                         ),
                       ],
                     ),

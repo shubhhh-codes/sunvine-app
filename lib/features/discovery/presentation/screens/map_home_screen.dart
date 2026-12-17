@@ -1,13 +1,12 @@
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_tokens.dart';
-import '../data/prototype_stations.dart';
-import 'map_canvas.dart';
-import 'map_home_overlays.dart';
-import 'map_right_fabs.dart';
-import 'station_card.dart';
+import '../../../../app/theme/app_tokens.dart';
+import '../../data/prototype_stations.dart';
+import '../widgets/map_canvas.dart';
+import '../widgets/map_home_overlays.dart';
+import '../widgets/map_right_fabs.dart';
+import '../widgets/station_card.dart';
 import 'station_detail_screen.dart';
 
 class MapHomeScreen extends StatefulWidget {
@@ -21,18 +20,18 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
   final PageController _carouselController = PageController(
     viewportFraction: 0.88,
   );
-  final MapController _mapController = MapController();
+  GoogleMapController? _mapController;
   String _selectedVehicle = '2-Wheeler';
   bool _onlyAvailable = true;
   bool _onlyFast = false;
-  bool _showBanner = true;
+  bool _onlySunvineOwned = false;
   bool _isListView = false;
   String _selectedStationId = prototypeStations.first.id;
 
   @override
   void dispose() {
     _carouselController.dispose();
-    _mapController.dispose();
+    _mapController?.dispose();
     super.dispose();
   }
 
@@ -46,7 +45,12 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
 
   void _focusStation(PrototypeStation station) {
     setState(() => _selectedStationId = station.id);
-    _mapController.move(LatLng(station.latitude, station.longitude), 14.4);
+    _mapController?.animateCamera(
+      CameraUpdate.newLatLngZoom(
+        LatLng(station.latitude, station.longitude),
+        14.4,
+      ),
+    );
   }
 
   @override
@@ -54,6 +58,7 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
     final filtered = prototypeStations.where((s) {
       if (_onlyAvailable && !s.available) return false;
       if (_onlyFast && !s.connectors.contains('DC')) return false;
+      if (_onlySunvineOwned && !s.isSunvineOwned) return false;
       return true;
     }).toList();
     final screenWidth = MediaQuery.of(context).size.width;
@@ -71,7 +76,7 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
             PrototypeMapCanvas(
               stations: filtered,
               selectedStationId: _selectedStationId,
-              mapController: _mapController,
+              onMapCreated: (controller) => _mapController = controller,
               onSelectStation: (s) {
                 _focusStation(s);
                 final idx = filtered.indexOf(s);
@@ -93,12 +98,13 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
                 selectedVehicle: _selectedVehicle,
                 onlyAvailable: _onlyAvailable,
                 onlyFast: _onlyFast,
-                showBanner: _showBanner,
+                onlySunvineOwned: _onlySunvineOwned,
                 onVehicleChanged: (v) => setState(() => _selectedVehicle = v),
                 onToggleAvailable: () =>
                     setState(() => _onlyAvailable = !_onlyAvailable),
                 onToggleFast: () => setState(() => _onlyFast = !_onlyFast),
-                onDismissBanner: () => setState(() => _showBanner = false),
+                onToggleSunvineOwned: () =>
+                    setState(() => _onlySunvineOwned = !_onlySunvineOwned),
               ),
             ),
           if (!_isListView)
@@ -110,9 +116,11 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
                 borderRadius: BorderRadius.circular(14),
                 elevation: 3,
                 child: InkWell(
-                  onTap: () => _mapController.move(
-                    const LatLng(prototypeUserLat, prototypeUserLng),
-                    13.8,
+                  onTap: () => _mapController?.animateCamera(
+                    CameraUpdate.newLatLngZoom(
+                      const LatLng(prototypeUserLat, prototypeUserLng),
+                      13.8,
+                    ),
                   ),
                   borderRadius: BorderRadius.circular(14),
                   child: const SizedBox(

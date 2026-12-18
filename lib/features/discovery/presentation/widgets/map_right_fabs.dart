@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_tokens.dart';
+import '../../../charging/presentation/qr_scanner_screen.dart';
 
 class MapRightFabs extends StatelessWidget {
   const MapRightFabs({required this.onListTap, super.key});
@@ -22,8 +23,8 @@ class MapRightFabs extends StatelessWidget {
           icon: Icons.qr_code_scanner_rounded,
           background: SunvineColors.primary,
           foreground: SunvineColors.navy,
-          onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Prototype: QR Scanner opens here.')),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const QrScannerScreen()),
           ),
         ),
       ],

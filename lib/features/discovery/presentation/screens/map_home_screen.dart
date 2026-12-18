@@ -1,4 +1,6 @@
+import 'package:flutter_map/flutter_map.dart' as osm;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:latlong2/latlong.dart' as latlong;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_tokens.dart';
@@ -26,6 +28,7 @@ class _MapHomeScreenState extends State<MapHomeScreen>
   );
   final LocationService _locationService = const LocationService();
   final NavigationSessionController _nav = NavigationSessionController();
+  final osm.MapController _osmController = osm.MapController();
   GoogleMapController? _mapController;
   LatLng? _userLocation;
   bool _hasLocationPermission = false;
@@ -88,6 +91,7 @@ class _MapHomeScreenState extends State<MapHomeScreen>
     _nav.removeListener(_onNavChanged);
     _nav.dispose();
     _carouselController.dispose();
+    _osmController.dispose();
     _mapController?.dispose();
     super.dispose();
   }
@@ -147,6 +151,13 @@ class _MapHomeScreenState extends State<MapHomeScreen>
 
   void _focusStation(PrototypeStation station) {
     setState(() => _selectedStationId = station.id);
+    if (useOpenStreetMap) {
+      _osmController.move(
+        latlong.LatLng(station.latitude, station.longitude),
+        14.4,
+      );
+      return;
+    }
     _mapController?.animateCamera(
       CameraUpdate.newLatLngZoom(
         LatLng(station.latitude, station.longitude),
@@ -194,6 +205,7 @@ class _MapHomeScreenState extends State<MapHomeScreen>
               navigationPuck: _nav.isNavigating ? _nav.currentLocation : null,
               navigationHeading: _nav.heading,
               onCameraMoveStarted: _nav.onUserPanMap,
+              osmController: _osmController,
               onMapCreated: (controller) {
                 _mapController = controller;
                 final target = _userLocation;

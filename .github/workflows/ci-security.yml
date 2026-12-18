@@ -1,0 +1,50 @@
+name: Security & Quality Checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  security-and-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for prohibited private files
+        run: |
+          set -euo pipefail
+          forbidden=$(git ls-files | grep -E '(^\.env($|\.)|\.jks$|\.keystore$|\.p12$|\.pfx$|\.pem$|\.key$|google-services\.json$|GoogleService-Info\.plist$|key\.properties$|service[-_]account.*\.json$)' | grep -vE '(\.example|\.sample)' || true)
+          if [ -n "$forbidden" ]; then
+            echo "Prohibited private files tracked in git:"
+            echo "$forbidden"
+            exit 1
+          fi
+
+      - name: Scan tracked files for private credentials
+        run: |
+          set -euo pipefail
+          if git grep -nE '(-----BEGIN (RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----|\b(AKIA|ASIA)[A-Z0-9]{16}\b|\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{40,}\b|AIza[0-9A-Za-z_-]{35})'; then
+            echo "Potential secret detected in repository."
+            exit 1
+          fi
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run repository security, policy, format, analyze, and tests
+        run: dart run tool/check.dart

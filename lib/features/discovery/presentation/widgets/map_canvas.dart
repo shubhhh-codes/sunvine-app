@@ -1,3 +1,4 @@
+import 'package:flutter_map/flutter_map.dart' as osm;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,19 +6,26 @@ import '../../../../app/theme/sunvine_map_style.dart';
 import '../../data/prototype_stations.dart';
 import 'map_marker_icons.dart';
 import 'navigation_puck_icon.dart';
+import 'osm_map_canvas.dart';
+
+const String _googleMapsApiKey = String.fromEnvironment('GOOGLE_MAPS_API_KEY');
+const bool _forceOsm = bool.fromEnvironment('USE_OSM');
+
+bool get useOpenStreetMap => _forceOsm || _googleMapsApiKey.isEmpty;
 
 class PrototypeMapCanvas extends StatefulWidget {
   const PrototypeMapCanvas({
     required this.stations,
     required this.selectedStationId,
-    required this.hasLocationPermission,
     required this.onSelectStation,
+    this.hasLocationPermission = false,
     this.initialTarget,
     this.polylines = const {},
     this.navigationPuck,
     this.navigationHeading = 0.0,
     this.onCameraMoveStarted,
     this.onMapCreated,
+    this.osmController,
     super.key,
   });
 
@@ -31,6 +39,7 @@ class PrototypeMapCanvas extends StatefulWidget {
   final VoidCallback? onCameraMoveStarted;
   final ValueChanged<PrototypeStation> onSelectStation;
   final MapCreatedCallback? onMapCreated;
+  final osm.MapController? osmController;
 
   @override
   State<PrototypeMapCanvas> createState() => _PrototypeMapCanvasState();
@@ -63,6 +72,15 @@ class _PrototypeMapCanvasState extends State<PrototypeMapCanvas> {
 
   @override
   Widget build(BuildContext context) {
+    if (useOpenStreetMap) {
+      return OsmMapCanvas(
+        stations: widget.stations,
+        selectedStationId: widget.selectedStationId,
+        onSelectStation: widget.onSelectStation,
+        mapController: widget.osmController,
+      );
+    }
+
     final brightness = MediaQuery.platformBrightnessOf(context);
     final icons = _markerIcons;
     final markers = <Marker>{

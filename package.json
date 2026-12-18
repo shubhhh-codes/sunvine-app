@@ -7,6 +7,7 @@
     "app:dev": "node tool/android-app.mjs dev",
     "app:debug": "node tool/android-app.mjs debug",
     "app:prod": "node tool/android-app.mjs prod",
+    "app:sign": "node tool/android-app.mjs sign",
     "app:install": "node tool/android-app.mjs install",
     "app:logs": "node tool/android-app.mjs logs",
     "setup": "dart run tool/setup.dart",

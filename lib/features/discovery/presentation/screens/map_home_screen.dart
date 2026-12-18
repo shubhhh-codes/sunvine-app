@@ -2,11 +2,14 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_tokens.dart';
+import '../../data/location_service.dart';
 import '../../data/prototype_stations.dart';
+import '../../data/route_service.dart';
+import '../controllers/navigation_controller.dart';
 import '../widgets/map_canvas.dart';
 import '../widgets/map_home_overlays.dart';
 import '../widgets/map_right_fabs.dart';
-import '../widgets/station_card.dart';
+import '../widgets/nearby_stations_list.dart';
 import 'station_detail_screen.dart';
 
 class MapHomeScreen extends StatefulWidget {
@@ -16,11 +19,17 @@ class MapHomeScreen extends StatefulWidget {
   State<MapHomeScreen> createState() => _MapHomeScreenState();
 }
 
-class _MapHomeScreenState extends State<MapHomeScreen> {
+class _MapHomeScreenState extends State<MapHomeScreen>
+    with TickerProviderStateMixin {
   final PageController _carouselController = PageController(
     viewportFraction: 0.88,
   );
+  final LocationService _locationService = const LocationService();
+  final NavigationSessionController _nav = NavigationSessionController();
   GoogleMapController? _mapController;
+  LatLng? _userLocation;
+  bool _hasLocationPermission = false;
+  bool _isResolvingLocation = true;
   String _selectedVehicle = '2-Wheeler';
   bool _onlyAvailable = true;
   bool _onlyFast = false;
@@ -29,18 +38,111 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
   String _selectedStationId = prototypeStations.first.id;
 
   @override
+  void initState() {
+    super.initState();
+    _nav.addListener(_onNavChanged);
+    _loadLiveLocation();
+  }
+
+  void _onNavChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _loadLiveLocation() async {
+    final lastKnown = await _locationService.fetchLastKnownLocation();
+    if (lastKnown != null && mounted) {
+      setState(() {
+        _userLocation = lastKnown;
+        _hasLocationPermission = true;
+        _isResolvingLocation = false;
+      });
+    }
+    try {
+      final location = await _locationService.fetchCurrentLocation();
+      if (!mounted) return;
+      setState(() {
+        _userLocation = location;
+        _hasLocationPermission = true;
+        _isResolvingLocation = false;
+      });
+      await _mapController?.animateCamera(
+        CameraUpdate.newLatLngZoom(location, 14.4),
+      );
+    } on LocationAccessException catch (error) {
+      if (!mounted) return;
+      setState(() => _isResolvingLocation = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.message),
+          action: SnackBarAction(
+            label: 'Settings',
+            onPressed: _locationService.openSettings,
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
   void dispose() {
+    _nav.removeListener(_onNavChanged);
+    _nav.dispose();
     _carouselController.dispose();
     _mapController?.dispose();
     super.dispose();
   }
 
-  void _openStation(PrototypeStation station) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
+  Future<void> _openStation(PrototypeStation station) async {
+    final shouldNavigate = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         builder: (_) => StationDetailScreen(station: station),
       ),
     );
+    if (shouldNavigate == true && mounted) {
+      await _startNavigation(station);
+    }
+  }
+
+  Future<void> _startNavigation(PrototypeStation station) async {
+    setState(() {
+      _isListView = false;
+      _selectedStationId = station.id;
+    });
+    try {
+      final origin =
+          _userLocation ?? await _locationService.fetchCurrentLocation();
+      if (!mounted) return;
+      setState(() {
+        _userLocation = origin;
+        _hasLocationPermission = true;
+      });
+      await _nav.startNavigation(
+        station: station,
+        origin: origin,
+        getMapController: () => _mapController,
+        vsync: this,
+      );
+    } on LocationAccessException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
+    } on RouteFetchException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
+  Future<void> _exitNavigation() async {
+    await _nav.stopNavigation();
+    final target = _nav.currentLocation ?? _userLocation;
+    if (target != null) {
+      await _mapController?.animateCamera(
+        CameraUpdate.newCameraPosition(
+          CameraPosition(target: target, zoom: 14.4),
+        ),
+      );
+    }
   }
 
   void _focusStation(PrototypeStation station) {
@@ -61,7 +163,6 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
       if (_onlySunvineOwned && !s.isSunvineOwned) return false;
       return true;
     }).toList();
-    final screenWidth = MediaQuery.of(context).size.width;
     final cardHeight = (MediaQuery.of(context).size.height * 0.21).clamp(
       152.0,
       174.0,
@@ -71,12 +172,37 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
       body: Stack(
         children: [
           if (_isListView)
-            _buildListView(filtered)
+            NearbyStationsListView(
+              stations: filtered,
+              onBack: () => setState(() => _isListView = false),
+              onOpenStation: _openStation,
+              onNavigateStation: _startNavigation,
+            )
+          else if (_isResolvingLocation && _userLocation == null)
+            const Center(
+              child: CircularProgressIndicator(color: SunvineColors.navy),
+            )
           else
             PrototypeMapCanvas(
-              stations: filtered,
+              stations: _nav.isNavigating && _nav.activeStation != null
+                  ? [_nav.activeStation!]
+                  : filtered,
               selectedStationId: _selectedStationId,
-              onMapCreated: (controller) => _mapController = controller,
+              hasLocationPermission: _hasLocationPermission,
+              initialTarget: _userLocation,
+              polylines: _nav.buildPolylines(),
+              navigationPuck: _nav.isNavigating ? _nav.currentLocation : null,
+              navigationHeading: _nav.heading,
+              onCameraMoveStarted: _nav.onUserPanMap,
+              onMapCreated: (controller) {
+                _mapController = controller;
+                final target = _userLocation;
+                if (target != null) {
+                  controller.animateCamera(
+                    CameraUpdate.newLatLngZoom(target, 14.4),
+                  );
+                }
+              },
               onSelectStation: (s) {
                 _focusStation(s);
                 final idx = filtered.indexOf(s);
@@ -89,7 +215,14 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
                 }
               },
             ),
-          if (!_isListView)
+          if (_nav.isLoadingRoute) const RouteLoadingOverlay(),
+          if (_nav.isNavigating)
+            NavigationOverlay(
+              controller: _nav,
+              onRecenter: () => _nav.recenter(_mapController),
+              onExit: _exitNavigation,
+            ),
+          if (!_isListView && !_nav.isNavigating)
             Positioned(
               top: 0,
               left: 0,
@@ -107,34 +240,13 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
                     setState(() => _onlySunvineOwned = !_onlySunvineOwned),
               ),
             ),
-          if (!_isListView)
+          if (!_isListView && !_nav.isNavigating)
             Positioned(
               left: 14,
               bottom: cardHeight + 22,
-              child: Material(
-                color: SunvineColors.canvas,
-                borderRadius: BorderRadius.circular(14),
-                elevation: 3,
-                child: InkWell(
-                  onTap: () => _mapController?.animateCamera(
-                    CameraUpdate.newLatLngZoom(
-                      const LatLng(prototypeUserLat, prototypeUserLng),
-                      13.8,
-                    ),
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  child: const SizedBox(
-                    width: 46,
-                    height: 46,
-                    child: Icon(
-                      Icons.my_location_rounded,
-                      color: SunvineColors.navy,
-                    ),
-                  ),
-                ),
-              ),
+              child: MyLocationFab(onTap: _loadLiveLocation),
             ),
-          if (!_isListView)
+          if (!_isListView && !_nav.isNavigating)
             Positioned(
               right: 14,
               bottom: cardHeight + 22,
@@ -142,96 +254,29 @@ class _MapHomeScreenState extends State<MapHomeScreen> {
                 onListTap: () => setState(() => _isListView = true),
               ),
             ),
-          if (!_isListView && filtered.isNotEmpty)
+          if (!_isListView && !_nav.isNavigating && filtered.isNotEmpty)
             Positioned(
               left: 0,
               right: 0,
               bottom: 12,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: screenWidth > 600 ? 520 : screenWidth,
-                  ),
-                  child: SizedBox(
-                    height: cardHeight,
-                    child: PageView.builder(
-                      controller: _carouselController,
-                      itemCount: filtered.length,
-                      onPageChanged: (i) => _focusStation(filtered[i]),
-                      itemBuilder: (context, i) => Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: StationCard(
-                          station: filtered[i],
-                          onTap: () => _openStation(filtered[i]),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+              child: StationCarouselOverlay(
+                stations: filtered,
+                controller: _carouselController,
+                cardHeight: cardHeight,
+                onPageChanged: (i) => _focusStation(filtered[i]),
+                onOpenStation: _openStation,
+                onNavigateStation: _startNavigation,
               ),
             ),
           if (_isListView)
             Positioned(
               right: 16,
               bottom: 16,
-              child: FloatingActionButton.extended(
-                onPressed: () => setState(() => _isListView = false),
-                backgroundColor: SunvineColors.navy,
-                foregroundColor: SunvineColors.primary,
-                icon: const Icon(Icons.map_outlined),
-                label: const Text(
-                  'Map',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
+              child: MapBackToMapFab(
+                onTap: () => setState(() => _isListView = false),
               ),
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildListView(List<PrototypeStation> stations) {
-    return SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => setState(() => _isListView = false),
-                      icon: const Icon(Icons.arrow_back_rounded),
-                    ),
-                    const Expanded(
-                      child: Text(
-                        'Nearby Stations',
-                        style: TextStyle(
-                          color: SunvineColors.navy,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 84),
-                  itemCount: stations.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 14),
-                  itemBuilder: (context, i) => StationCard(
-                    station: stations[i],
-                    onTap: () => _openStation(stations[i]),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -61,10 +61,6 @@ Agents do not hand-format existing code or run broad automatic cleanup. Formatti
 
 ## Continuity
 
-Maintain only `CONTINUITY.md` as the workspace continuity ledger. Update it for meaningful changes in goals, invariants, decisions, state, questions, working set, or important tool outcomes. Facts only; unknowns are `UNCONFIRMED`. Supersede changed decisions explicitly.
+Read `CONTINUITY.md` at the start of a turn for context, but **do not** log routine code changes, builds, ADB commands, device installs, or check/test runs to `CONTINUITY.md`. Update `CONTINUITY.md` only when the user explicitly asks or when a major product/architecture decision changes.
 
-Every ledger entry needs a date/ISO timestamp and `[USER]`, `[CODE]`, `[TOOL]`, or `[ASSUMPTION]` provenance. Keep Snapshot <=25 lines, Done <=7 bullets, Working set <=12 paths, and Receipts at the latest 10-20 meaningful entries. Compress older entries into milestones with evidence pointers.
-
-Use `update_plan` for short-term execution when available; otherwise use concise progress updates without pretending the tool exists. Keep plans and ledger consistent. Record recurring incidents as Symptoms / Evidence / Mitigation / Status capsules when they occur.
-
-Start replies with a brief **Ledger Snapshot** covering Goal, Now, Next, and Open Questions. Do not dump the full ledger unless requested or a material ledger change warrants it. Final replies report changes, observed verification, and material limitations concisely.
+Do not print a **Ledger Snapshot** in chat replies unless requested. Final replies report changes, observed verification, and material limitations concisely.

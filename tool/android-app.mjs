@@ -1,15 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { emitKeypressEvents } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { dartDefineArgs } from './android-env.mjs';
+import { runFilteredStream } from './android-log-view.mjs';
+import { signedApkPath, signReleaseApk } from './android-sign.mjs';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 const [action, ...args] = process.argv.slice(2);
 const windows = process.platform === 'win32';
-const envLocalPath = join(projectRoot, '.env.local');
-const envProdPath = join(projectRoot, '.env.production');
-const devConfigPath = join(projectRoot, 'config', 'development.example.json');
 const debugApkPath = join(
   projectRoot,
   'build',
@@ -18,7 +18,10 @@ const debugApkPath = join(
   'flutter-apk',
   'app-debug.apk',
 );
+const prodPackageId = 'com.sunvine.ev';
 const devPackageId = 'com.sunvine.ev.dev';
+const rawLogs = args.includes('--raw');
+if (rawLogs) args.splice(args.indexOf('--raw'), 1);
 
 function quoteForCmd(value) {
   if (/["%\r\n]/.test(value)) {
@@ -167,73 +170,35 @@ function flutterExecutable() {
   return path;
 }
 
-function attachLogs(device) {
+async function attachLogs(device, packageId) {
   const adb = adbExecutable();
   const result = spawnSync(
     adb,
-    ['-s', device, 'shell', 'pidof', '-s', devPackageId],
+    ['-s', device, 'shell', 'pidof', '-s', packageId],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
   );
   if (result.error) throw result.error;
   const pid = result.stdout?.trim();
   if (result.status !== 0 || !/^\d+$/.test(pid ?? '')) {
-    throw new Error(
-      `Open ${devPackageId} on your device before attaching logs.`,
-    );
+    throw new Error(`Open ${packageId} on your device before attaching logs.`);
   }
-  run(adb, ['-s', device, 'logcat', `--pid=${pid}`]);
-}
-
-function readDotEnv(path) {
-  const values = {};
-  for (const rawLine of readFileSync(path, 'utf8').split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith('#')) continue;
-    const idx = line.indexOf('=');
-    if (idx <= 0) continue;
-    const key = line.slice(0, idx).trim();
-    const val = line.slice(idx + 1).trim().replace(/^["']|["']$/g, '');
-    values[key] = val;
-  }
-  return values;
-}
-
-function dartDefineArgs(isProd = false) {
-  const sourcePath = isProd && existsSync(envProdPath) ? envProdPath : envLocalPath;
-  const sourceName =
-    sourcePath === envProdPath ? '.env.production' : '.env.local';
-  requireFile(
-    sourcePath,
-    'Copy .env.example to .env.local at the repo root and set GOOGLE_MAPS_API_KEY.',
-  );
-  const envValues = readDotEnv(sourcePath);
-  const mapsKey = envValues.GOOGLE_MAPS_API_KEY ?? '';
-  if (!mapsKey || mapsKey === 'your_google_maps_android_api_key') {
-    throw new Error(
-      `Set a valid GOOGLE_MAPS_API_KEY in ${sourceName} before running.`,
-    );
-  }
-  if (isProd) {
-    return [`--dart-define-from-file=${sourceName}`, '--dart-define=APP_ENV=production'];
-  }
-  if (envValues.APP_ENV) {
-    return [`--dart-define-from-file=${sourceName}`];
-  }
-  requireFile(
-    devConfigPath,
-    `Set APP_ENV in ${sourceName} or restore config/development.example.json.`,
-  );
-  return [
-    '--dart-define-from-file=config/development.example.json',
-    `--dart-define-from-file=${sourceName}`,
-  ];
+  await runFilteredStream(adb, ['-s', device, 'logcat', `--pid=${pid}`], {
+    cwd: projectRoot,
+    windows,
+    quoteForCmd,
+    raw: rawLogs,
+  });
 }
 
 async function main() {
   if (action === 'dev') {
-    const defineArgs = dartDefineArgs();
+    const defineArgs = dartDefineArgs(projectRoot, requireFile);
     const device = await selectDevice();
-    run(flutterExecutable(), ['run', '-d', device, ...defineArgs]);
+    await runFilteredStream(
+      flutterExecutable(),
+      ['run', '-d', device, ...defineArgs],
+      { cwd: projectRoot, windows, quoteForCmd, passStdin: true, raw: rawLogs },
+    );
     return;
   }
 
@@ -241,7 +206,7 @@ async function main() {
     if (args.length !== 0) {
       throw new Error('Use node tool/android-app.mjs debug without arguments.');
     }
-    const defineArgs = dartDefineArgs();
+    const defineArgs = dartDefineArgs(projectRoot, requireFile);
     run(flutterExecutable(), ['build', 'apk', '--debug', ...defineArgs]);
     return;
   }
@@ -250,26 +215,45 @@ async function main() {
     if (args.length !== 0) {
       throw new Error('Use node tool/android-app.mjs prod without arguments.');
     }
-    const defineArgs = dartDefineArgs(true);
+    const defineArgs = dartDefineArgs(projectRoot, requireFile, true);
     run(flutterExecutable(), ['build', 'apk', '--release', ...defineArgs]);
     return;
   }
 
+  if (action === 'sign') {
+    const showPassword = args.includes('--show');
+    if (args.length > (showPassword ? 1 : 0)) {
+      throw new Error('Use node tool/android-app.mjs sign [--show].');
+    }
+    await signReleaseApk({
+      projectRoot,
+      sdk: androidSdk(),
+      windows,
+      showPassword,
+      requireFile,
+      run,
+    });
+    return;
+  }
+
   if (action === 'install') {
-    requireFile(debugApkPath, 'Run npm run app:debug first.');
-    const device = await selectDevice();
-    run(adbExecutable(), ['-s', device, 'install', '-r', debugApkPath]);
+    const useDebug = args.includes('--debug');
+    if (useDebug) args.splice(args.indexOf('--debug'), 1);
+    const apk = useDebug ? debugApkPath : signedApkPath(projectRoot);
+    requireFile(apk, useDebug ? 'Run npm run app:debug first.' : 'Run npm run app:sign first.');
+    run(adbExecutable(), ['-s', await selectDevice(), 'install', '-r', apk]);
     return;
   }
 
   if (action === 'logs') {
-    const device = await selectDevice();
-    attachLogs(device);
+    const isDebug = args.includes('--debug');
+    if (isDebug) args.splice(args.indexOf('--debug'), 1);
+    await attachLogs(await selectDevice(), isDebug ? devPackageId : prodPackageId);
     return;
   }
 
   throw new Error(
-    'Use node tool/android-app.mjs with dev, debug, prod, install, or logs.',
+    'Use node tool/android-app.mjs with dev, debug, prod, sign, install, or logs.',
   );
 }
 

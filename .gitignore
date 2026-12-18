@@ -58,6 +58,7 @@ config/*.json
 **/GoogleService-Info.plist
 **/key.properties
 *.jks
+Vault/
 *.keystore
 *.p12
 *.pfx
@@ -75,3 +76,5 @@ config/*.json
 
 #Media and screenshots
 *.png
+*.jks
+/Vault

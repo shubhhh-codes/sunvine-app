@@ -60,19 +60,49 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: PrimaryButton(
-                label: widget.station.isSunvineOwned
-                    ? 'Start Charging (Prototype)'
-                    : 'Get Directions',
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      widget.station.isSunvineOwned
-                          ? 'Prototype: Select connector gun to simulate charge start.'
-                          : 'Prototype: Opening directions to ${widget.station.name}.',
+              child: Row(
+                children: [
+                  if (widget.station.isSunvineOwned) ...[
+                    Expanded(
+                      child: PrimaryButton(
+                        label: 'Start Charging (Prototype)',
+                        onPressed: () => ScaffoldMessenger.of(context)
+                            .showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Prototype: Select connector gun to simulate charge start.',
+                                ),
+                              ),
+                            ),
+                      ),
                     ),
-                  ),
-                ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      height: 52,
+                      child: FilledButton.icon(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: SunvineColors.navy,
+                          foregroundColor: SunvineColors.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        icon: const Icon(Icons.navigation_rounded, size: 18),
+                        label: const Text(
+                          'Go',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ] else
+                    Expanded(
+                      child: PrimaryButton(
+                        label: 'Navigate to Station',
+                        onPressed: () => Navigator.of(context).pop(true),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),

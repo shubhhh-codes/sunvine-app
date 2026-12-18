@@ -43,8 +43,7 @@ android {
     }
 
     defaultConfig {
-        // Development identity only; production package/flavors require verified store access.
-        applicationId = "com.sunvine.ev.dev"
+        applicationId = "com.sunvine.ev"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -56,6 +55,14 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders["googleMapsApiKey"] = googleMapsApiKey
+        manifestPlaceholders["appLabel"] = "Sunvine EV"
+    }
+
+    buildTypes {
+        getByName("debug") {
+            applicationIdSuffix = ".dev"
+            manifestPlaceholders["appLabel"] = "Sunvine EV Dev"
+        }
     }
 
     // Production signing is deliberately unconfigured; no debug-key release fallback.

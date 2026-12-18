@@ -5,10 +5,16 @@ import '../../../../shared/widgets/sunvine_widgets.dart';
 import '../../data/prototype_stations.dart';
 
 class StationCard extends StatelessWidget {
-  const StationCard({required this.station, required this.onTap, super.key});
+  const StationCard({
+    required this.station,
+    required this.onTap,
+    this.onNavigate,
+    super.key,
+  });
 
   final PrototypeStation station;
   final VoidCallback onTap;
+  final VoidCallback? onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +134,7 @@ class StationCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (station.open247)
+              if (station.open247 || onNavigate != null)
                 Container(
                   width: double.infinity,
                   color: SunvineColors.subtle,
@@ -136,29 +142,59 @@ class StationCard extends StatelessWidget {
                     horizontal: 14,
                     vertical: 7,
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(
-                        Icons.hourglass_bottom_rounded,
-                        size: 14,
-                        color: SunvineColors.textSecondary,
-                      ),
-                      SizedBox(width: 6),
-                      Text(
-                        'This station is ',
-                        style: TextStyle(
+                      if (station.open247) ...[
+                        const Icon(
+                          Icons.hourglass_bottom_rounded,
+                          size: 14,
                           color: SunvineColors.textSecondary,
-                          fontSize: 12,
                         ),
-                      ),
-                      Text(
-                        'Open 24/7',
-                        style: TextStyle(
+                        const SizedBox(width: 6),
+                        const Text(
+                          'Open 24/7',
+                          style: TextStyle(
+                            color: SunvineColors.navy,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                      const Spacer(),
+                      if (onNavigate != null)
+                        Material(
                           color: SunvineColors.navy,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          borderRadius: BorderRadius.circular(8),
+                          child: InkWell(
+                            onTap: onNavigate,
+                            borderRadius: BorderRadius.circular(8),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.navigation_rounded,
+                                    size: 13,
+                                    color: SunvineColors.primary,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Navigate',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

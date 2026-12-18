@@ -2,9 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../discovery/presentation/screens/map_home_screen.dart';
+import '../../history/presentation/sessions_screen.dart';
 import '../../wallet/presentation/wallet_screen.dart';
-import 'buzz_screen.dart';
-import 'trips_screen.dart';
 
 class RootShell extends StatefulWidget {
   const RootShell({super.key});
@@ -16,12 +15,7 @@ class RootShell extends StatefulWidget {
 class _RootShellState extends State<RootShell> {
   int _tabIndex = 0;
 
-  static const _screens = [
-    MapHomeScreen(),
-    WalletScreen(),
-    BuzzScreen(),
-    TripsScreen(),
-  ];
+  static const _screens = [MapHomeScreen(), WalletScreen(), SessionsScreen()];
 
   @override
   Widget build(BuildContext context) {
@@ -47,20 +41,12 @@ class _RootShellState extends State<RootShell> {
             label: 'Wallet',
           ),
           NavigationDestination(
-            icon: Icon(Icons.travel_explore_outlined),
+            icon: Icon(Icons.history_rounded),
             selectedIcon: Icon(
-              Icons.travel_explore_rounded,
+              Icons.history_rounded,
               color: SunvineColors.navy,
             ),
-            label: 'Buzz',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.alt_route_rounded),
-            selectedIcon: Icon(
-              Icons.alt_route_rounded,
-              color: SunvineColors.navy,
-            ),
-            label: 'Trips',
+            label: 'Sessions',
           ),
         ],
       ),

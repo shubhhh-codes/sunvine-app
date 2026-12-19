@@ -11,6 +11,8 @@ class SheetMorphContent extends StatelessWidget {
     required this.stations,
     required this.selectedStationId,
     required this.peekCardHeight,
+    required this.selectedCardKey,
+    required this.expandedContentKey,
     required this.viewportFraction,
     required this.expandProgress,
     required this.pageController,
@@ -24,6 +26,8 @@ class SheetMorphContent extends StatelessWidget {
   final List<PrototypeStation> stations;
   final String selectedStationId;
   final double peekCardHeight;
+  final GlobalKey selectedCardKey;
+  final GlobalKey expandedContentKey;
   final double viewportFraction;
   final double expandProgress;
   final PageController? pageController;
@@ -58,19 +62,38 @@ class SheetMorphContent extends StatelessWidget {
         ),
         if (t > 0.0)
           Padding(
-            padding: EdgeInsets.fromLTRB(horizontalPad, 0, horizontalPad, 16),
+            padding: EdgeInsets.fromLTRB(horizontalPad, 0, horizontalPad, 8),
             child: Column(
+              key: expandedContentKey,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 480),
-                    child: _MorphingSelectedCard(
-                      station: selected,
-                      progress: t,
-                      onTap: () => onOpenStation(selected),
-                      onNavigate: () => onNavigateStation(selected),
-                      onStart: () => onOpenStation(selected),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 280),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) {
+                        final slide = Tween<Offset>(
+                          begin: const Offset(0, 0.12),
+                          end: Offset.zero,
+                        ).animate(animation);
+                        return FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(position: slide, child: child),
+                        );
+                      },
+                      child: KeyedSubtree(
+                        key: ValueKey(selected.id),
+                        child: _MorphingSelectedCard(
+                          station: selected,
+                          progress: t,
+                          onTap: () => onOpenStation(selected),
+                          onNavigate: () => onNavigateStation(selected),
+                          onStart: () => onOpenStation(selected),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -124,17 +147,21 @@ class SheetMorphContent extends StatelessWidget {
               allowImplicitScrolling: true,
               itemCount: stations.length,
               onPageChanged: onPageChanged,
-              itemBuilder: (context, i) => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: StationRowCompact(
-                    station: stations[i],
-                    selected: stations[i].id == selectedStationId,
-                    onTap: () => onOpenStation(stations[i]),
+              itemBuilder: (context, i) {
+                final isSelected = stations[i].id == selectedStationId;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: StationRowCompact(
+                      key: isSelected ? selectedCardKey : null,
+                      station: stations[i],
+                      selected: isSelected,
+                      onTap: () => onOpenStation(stations[i]),
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         ),

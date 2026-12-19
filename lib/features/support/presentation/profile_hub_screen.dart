@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../shared/widgets/sunvine_widgets.dart';
 import '../../auth/data/auth_session_store.dart';
@@ -144,10 +145,12 @@ class ProfileHubScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    const Text(
+                    const SunvineThemeSelector(),
+                    const SizedBox(height: 18),
+                    Text(
                       'Manage',
                       style: TextStyle(
-                        color: SunvineColors.navy,
+                        color: SunvinePalette.of(context).textPrimary,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
@@ -155,9 +158,12 @@ class ProfileHubScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     Card(
                       elevation: 0,
+                      color: SunvinePalette.of(context).surface,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(SunvineRadii.card),
-                        side: const BorderSide(color: SunvineColors.border),
+                        side: BorderSide(
+                          color: SunvinePalette.of(context).border,
+                        ),
                       ),
                       child: Column(
                         children: [

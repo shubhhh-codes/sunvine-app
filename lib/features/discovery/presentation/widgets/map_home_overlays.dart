@@ -145,13 +145,14 @@ class MapTopOverlay extends StatelessWidget {
   }
 
   Widget _buildSearchBar(BuildContext context, bool isNarrow) {
+    final palette = SunvinePalette.of(context);
     return Container(
       height: 48,
       padding: const EdgeInsets.only(left: 6, right: 4),
       decoration: BoxDecoration(
-        color: SunvineColors.canvas,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(SunvineRadii.pill),
-        border: Border.all(color: SunvineColors.border),
+        border: Border.all(color: palette.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x18000712),
@@ -180,15 +181,17 @@ class MapTopOverlay extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: SunvineColors.warmCream,
+                  color: palette.vehicleChipBg,
                   borderRadius: BorderRadius.circular(SunvineRadii.pill),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.electric_bolt_rounded,
-                      color: SunvineColors.navy,
+                      color: palette.isDark
+                          ? SunvineColors.primary
+                          : SunvineColors.navy,
                       size: 16,
                     ),
                     const SizedBox(width: 4),
@@ -196,16 +199,16 @@ class MapTopOverlay extends StatelessWidget {
                       isNarrow && selectedVehicle.startsWith('2-')
                           ? '2W'
                           : selectedVehicle,
-                      style: const TextStyle(
-                        color: SunvineColors.navy,
+                      style: TextStyle(
+                        color: palette.textPrimary,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(width: 2),
-                    const Icon(
+                    Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: SunvineColors.navy,
+                      color: palette.textPrimary,
                       size: 16,
                     ),
                   ],
@@ -214,11 +217,11 @@ class MapTopOverlay extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Text(
               'Search chargers...',
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: SunvineColors.textMuted, fontSize: 14),
+              style: TextStyle(color: palette.textSecondary, fontSize: 14),
             ),
           ),
           SizedBox(
@@ -230,9 +233,9 @@ class MapTopOverlay extends StatelessWidget {
                 transparent: true,
                 builder: (_) => const FilterSheet(),
               ),
-              icon: const Icon(
+              icon: Icon(
                 Icons.tune_rounded,
-                color: SunvineColors.navy,
+                color: palette.textPrimary,
                 size: 20,
               ),
               tooltip: 'Filters',

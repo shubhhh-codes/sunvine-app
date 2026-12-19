@@ -33,8 +33,12 @@ class _RootShellState extends State<RootShell> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = SunvinePalette.of(context);
     final useRail = MediaQuery.sizeOf(context).width > 840;
     final body = IndexedStack(index: _tabIndex, children: _screens);
+    final selectedIconColor = palette.isDark
+        ? SunvineColors.primary
+        : SunvineColors.navy;
 
     return MapDiscoveryScope(
       controller: _discoveryController,
@@ -45,48 +49,48 @@ class _RootShellState extends State<RootShell> {
                   NavigationRail(
                     minWidth: 72,
                     selectedIndex: _tabIndex,
-                    backgroundColor: SunvineColors.canvas,
+                    backgroundColor: palette.surface,
                     indicatorColor: SunvineColors.primary.withValues(
                       alpha: 0.24,
                     ),
                     labelType: NavigationRailLabelType.all,
                     onDestinationSelected: (i) => setState(() => _tabIndex = i),
-                    destinations: const [
+                    destinations: [
                       NavigationRailDestination(
-                        icon: Icon(Icons.map_outlined),
+                        icon: const Icon(Icons.map_outlined),
                         selectedIcon: Icon(
                           Icons.map_rounded,
-                          color: SunvineColors.navy,
+                          color: selectedIconColor,
                         ),
-                        label: Text('Map'),
+                        label: const Text('Map'),
                       ),
                       NavigationRailDestination(
-                        icon: Icon(Icons.account_balance_wallet_outlined),
+                        icon: const Icon(Icons.account_balance_wallet_outlined),
                         selectedIcon: Icon(
                           Icons.account_balance_wallet_rounded,
-                          color: SunvineColors.navy,
+                          color: selectedIconColor,
                         ),
-                        label: Text('Wallet'),
+                        label: const Text('Wallet'),
                       ),
                       NavigationRailDestination(
-                        icon: Icon(Icons.travel_explore_outlined),
+                        icon: const Icon(Icons.travel_explore_outlined),
                         selectedIcon: Icon(
                           Icons.travel_explore_rounded,
-                          color: SunvineColors.navy,
+                          color: selectedIconColor,
                         ),
-                        label: Text('Buzz'),
+                        label: const Text('Buzz'),
                       ),
                       NavigationRailDestination(
-                        icon: Icon(Icons.alt_route_rounded),
+                        icon: const Icon(Icons.alt_route_rounded),
                         selectedIcon: Icon(
                           Icons.alt_route_rounded,
-                          color: SunvineColors.navy,
+                          color: selectedIconColor,
                         ),
-                        label: Text('Trips'),
+                        label: const Text('Trips'),
                       ),
                     ],
                   ),
-                  const VerticalDivider(width: 1, color: SunvineColors.border),
+                  VerticalDivider(width: 1, color: palette.border),
                   Expanded(child: body),
                 ],
               )
@@ -94,40 +98,41 @@ class _RootShellState extends State<RootShell> {
         bottomNavigationBar: useRail
             ? null
             : NavigationBar(
+                height: 58,
                 selectedIndex: _tabIndex,
-                backgroundColor: SunvineColors.canvas,
+                backgroundColor: palette.surface,
                 indicatorColor: SunvineColors.primary.withValues(alpha: 0.24),
                 onDestinationSelected: (i) => setState(() => _tabIndex = i),
-                destinations: const [
+                destinations: [
                   NavigationDestination(
-                    icon: Icon(Icons.map_outlined),
+                    icon: const Icon(Icons.map_outlined),
                     selectedIcon: Icon(
                       Icons.map_rounded,
-                      color: SunvineColors.navy,
+                      color: selectedIconColor,
                     ),
                     label: 'Map',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.account_balance_wallet_outlined),
+                    icon: const Icon(Icons.account_balance_wallet_outlined),
                     selectedIcon: Icon(
                       Icons.account_balance_wallet_rounded,
-                      color: SunvineColors.navy,
+                      color: selectedIconColor,
                     ),
                     label: 'Wallet',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.travel_explore_outlined),
+                    icon: const Icon(Icons.travel_explore_outlined),
                     selectedIcon: Icon(
                       Icons.travel_explore_rounded,
-                      color: SunvineColors.navy,
+                      color: selectedIconColor,
                     ),
                     label: 'Buzz',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.alt_route_rounded),
+                    icon: const Icon(Icons.alt_route_rounded),
                     selectedIcon: Icon(
                       Icons.alt_route_rounded,
-                      color: SunvineColors.navy,
+                      color: selectedIconColor,
                     ),
                     label: 'Trips',
                   ),

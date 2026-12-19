@@ -21,19 +21,18 @@ Future<void> animateMapToLatLng({
   );
 }
 
-Future<void> fitMapToStations({
-  required GoogleMapController? googleController,
-  required osm.MapController osmController,
-  required List<PrototypeStation> stations,
-}) async {
+Future<void> fitGoogleMapToStations(
+  GoogleMapController googleController,
+  List<PrototypeStation> stations,
+) async {
   final bounds = computeStationsBounds(stations);
-  if (googleController == null || bounds == null) return;
+  if (bounds == null) return;
   if (stations.length == 1) {
-    await animateMapToLatLng(
-      googleController: googleController,
-      osmController: osmController,
-      target: LatLng(stations.first.latitude, stations.first.longitude),
-      zoom: 14.4,
+    await googleController.animateCamera(
+      CameraUpdate.newLatLngZoom(
+        LatLng(stations.first.latitude, stations.first.longitude),
+        14.4,
+      ),
     );
     return;
   }

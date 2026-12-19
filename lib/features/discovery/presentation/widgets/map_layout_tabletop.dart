@@ -69,7 +69,7 @@ class MapLayoutTabletop extends StatelessWidget {
         if (hingeGap > 0) SizedBox(height: hingeGap),
         Expanded(
           child: Material(
-            color: SunvineColors.canvas,
+            color: SunvinePalette.of(context).surface,
             child: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(

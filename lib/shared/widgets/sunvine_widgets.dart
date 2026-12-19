@@ -89,8 +89,11 @@ class FilterChipPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = SunvinePalette.of(context);
+    final bg = selected ? palette.chipSelectedBg : palette.surface;
+    final fg = selected ? palette.chipSelectedFg : palette.textPrimary;
     return Material(
-      color: selected ? SunvineColors.navy : SunvineColors.canvas,
+      color: bg,
       borderRadius: BorderRadius.circular(SunvineRadii.pill),
       elevation: selected ? 0 : 2,
       shadowColor: const Color(0x180D1B3E),
@@ -102,7 +105,7 @@ class FilterChipPill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(SunvineRadii.pill),
-            border: selected ? null : Border.all(color: SunvineColors.border),
+            border: selected ? null : Border.all(color: palette.border),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -111,16 +114,14 @@ class FilterChipPill extends StatelessWidget {
                 Icon(
                   icon,
                   size: 16,
-                  color: selected
-                      ? Colors.white
-                      : (iconColor ?? SunvineColors.navy),
+                  color: selected ? fg : (iconColor ?? palette.textPrimary),
                 ),
                 const SizedBox(width: 6),
               ],
               Text(
                 label,
                 style: TextStyle(
-                  color: selected ? Colors.white : SunvineColors.navy,
+                  color: fg,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),

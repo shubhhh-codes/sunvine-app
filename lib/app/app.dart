@@ -7,7 +7,7 @@ import 'config/app_environment.dart';
 import 'theme/app_theme.dart';
 import 'theme/app_tokens.dart';
 
-class SunvineApp extends StatelessWidget {
+class SunvineApp extends StatefulWidget {
   const SunvineApp({
     required this.environment,
     this.sessionStore = const AuthSessionStore(),
@@ -18,16 +18,38 @@ class SunvineApp extends StatelessWidget {
   final AuthSessionStore sessionStore;
 
   @override
+  State<SunvineApp> createState() => _SunvineAppState();
+}
+
+class _SunvineAppState extends State<SunvineApp> {
+  final SunvineThemeController _themeController = SunvineThemeController();
+
+  @override
+  void dispose() {
+    _themeController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Sunvine EV',
-      debugShowCheckedModeBanner: environment != AppEnvironment.production,
-      theme: buildAppTheme(),
-      builder: (context, child) => MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.3,
-        child: child ?? const SizedBox.shrink(),
+    return SunvineThemeScope(
+      controller: _themeController,
+      child: ValueListenableBuilder<ThemeMode>(
+        valueListenable: _themeController,
+        builder: (context, mode, _) => MaterialApp(
+          title: 'Sunvine EV',
+          debugShowCheckedModeBanner:
+              widget.environment != AppEnvironment.production,
+          theme: buildAppTheme(),
+          darkTheme: buildDarkAppTheme(),
+          themeMode: mode,
+          builder: (context, child) => MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: child ?? const SizedBox.shrink(),
+          ),
+          home: _AuthGate(sessionStore: widget.sessionStore),
+        ),
       ),
-      home: _AuthGate(sessionStore: sessionStore),
     );
   }
 }

@@ -152,7 +152,7 @@ class _PrototypeMapCanvasState extends State<PrototypeMapCanvas> {
       );
     }
 
-    final brightness = MediaQuery.platformBrightnessOf(context);
+    final brightness = Theme.of(context).brightness;
     final icons = _markerIcons;
     final markers = <Marker>{
       for (final item in _clusters)

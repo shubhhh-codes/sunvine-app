@@ -94,8 +94,9 @@ class _StationSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = SunvinePalette.of(context);
     return Material(
-      color: selected ? const Color(0xFFFAFDF0) : SunvineColors.muted,
+      color: selected ? palette.selectedCardBg : palette.surfaceMuted,
       elevation: selected ? 2 : 0,
       shadowColor: const Color(0x18B0CB1F),
       shape: RoundedRectangleBorder(
@@ -124,10 +125,11 @@ class _StationCoreContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = SunvinePalette.of(context);
     final (statusColor, statusLabel) = switch (station.status) {
       StationStatus.available => (SunvineColors.success, 'Available'),
       StationStatus.busy => (const Color(0xFFF97316), 'Busy'),
-      StationStatus.offline => (SunvineColors.textSecondary, 'Offline'),
+      StationStatus.offline => (palette.textSecondary, 'Offline'),
     };
 
     return Row(
@@ -137,9 +139,7 @@ class _StationCoreContent extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: station.isSunvineOwned
-                ? SunvineColors.navy
-                : SunvineColors.border,
+            color: station.isSunvineOwned ? SunvineColors.navy : palette.border,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
@@ -148,7 +148,7 @@ class _StationCoreContent extends StatelessWidget {
                 : Icons.ev_station_rounded,
             color: station.isSunvineOwned
                 ? SunvineColors.primary
-                : SunvineColors.navy,
+                : palette.textPrimary,
             size: 20,
           ),
         ),
@@ -166,8 +166,8 @@ class _StationCoreContent extends StatelessWidget {
                       station.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: SunvineColors.navy,
+                      style: TextStyle(
+                        color: palette.textPrimary,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         height: 1.2,
@@ -204,10 +204,7 @@ class _StationCoreContent extends StatelessWidget {
                 '${station.distanceKm} • ${station.address}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: SunvineColors.textSecondary,
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: palette.textSecondary, fontSize: 12),
               ),
               const SizedBox(height: 4),
               StationCardMetricsRow(station: station, showEta: showEta),

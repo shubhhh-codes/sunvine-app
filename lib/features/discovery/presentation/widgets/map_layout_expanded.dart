@@ -88,7 +88,7 @@ class _MapLayoutExpandedState extends State<MapLayoutExpanded> {
           left: 0,
           width: panelWidth,
           child: Material(
-            color: SunvineColors.canvas,
+            color: SunvinePalette.of(context).surface,
             elevation: 4,
             child: Column(
               children: [

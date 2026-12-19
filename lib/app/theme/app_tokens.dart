@@ -45,3 +45,59 @@ abstract final class SunvineRadii {
   static const double sheet = 24;
   static const double pill = 999;
 }
+
+class SunvinePalette {
+  const SunvinePalette._({
+    required this.isDark,
+    required this.surface,
+    required this.surfaceMuted,
+    required this.selectedCardBg,
+    required this.vehicleChipBg,
+    required this.border,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.chipSelectedBg,
+    required this.chipSelectedFg,
+  });
+
+  final bool isDark;
+  final Color surface;
+  final Color surfaceMuted;
+  final Color selectedCardBg;
+  final Color vehicleChipBg;
+  final Color border;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color chipSelectedBg;
+  final Color chipSelectedFg;
+
+  static SunvinePalette of(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    if (isDark) {
+      return const SunvinePalette._(
+        isDark: true,
+        surface: Color(0xFF0E1525),
+        surfaceMuted: Color(0xFF162033),
+        selectedCardBg: Color(0xFF131E18),
+        vehicleChipBg: Color(0xFF1E293B),
+        border: Color(0xFF26334D),
+        textPrimary: Color(0xFFF8FAFC),
+        textSecondary: Color(0xFF94A3B8),
+        chipSelectedBg: SunvineColors.primary,
+        chipSelectedFg: SunvineColors.navy,
+      );
+    }
+    return const SunvinePalette._(
+      isDark: false,
+      surface: SunvineColors.canvas,
+      surfaceMuted: SunvineColors.muted,
+      selectedCardBg: Color(0xFFFAFDF0),
+      vehicleChipBg: SunvineColors.warmCream,
+      border: SunvineColors.border,
+      textPrimary: SunvineColors.navy,
+      textSecondary: SunvineColors.textSecondary,
+      chipSelectedBg: SunvineColors.navy,
+      chipSelectedFg: Colors.white,
+    );
+  }
+}

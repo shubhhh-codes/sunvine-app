@@ -17,14 +17,15 @@ class MapRightFabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = SunvinePalette.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         MapActionButton(
           icon: Icons.my_location_rounded,
-          background: SunvineColors.canvas,
-          foreground: SunvineColors.navy,
+          background: palette.surface,
+          foreground: palette.textPrimary,
           tooltip: 'My location',
           onTap: onLocateTap,
         ),
@@ -32,8 +33,8 @@ class MapRightFabs extends StatelessWidget {
           const SizedBox(height: 12),
           MapActionButton(
             icon: Icons.format_list_bulleted_rounded,
-            background: SunvineColors.canvas,
-            foreground: SunvineColors.navy,
+            background: palette.surface,
+            foreground: palette.textPrimary,
             tooltip: 'Station list',
             onTap: onListTap,
           ),

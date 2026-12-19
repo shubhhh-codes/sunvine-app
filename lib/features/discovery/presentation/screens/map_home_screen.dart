@@ -31,7 +31,8 @@ class _MapHomeScreenState extends State<MapHomeScreen>
   final LocationService _locationService = const LocationService();
   final NavigationSessionController _nav = NavigationSessionController();
   final osm.MapController _osmController = osm.MapController();
-  final ValueNotifier<double> _sheetHeightNotifier = ValueNotifier<double>(150);
+  final ValueNotifier<double> _sheetHeightNotifier = ValueNotifier(128);
+  final ValueNotifier<double> _peekHeightNotifier = ValueNotifier(128);
 
   GoogleMapController? _mapController;
   Timer? _timeoutBannerTimer;
@@ -100,6 +101,7 @@ class _MapHomeScreenState extends State<MapHomeScreen>
   void dispose() {
     _timeoutBannerTimer?.cancel();
     _sheetHeightNotifier.dispose();
+    _peekHeightNotifier.dispose();
     _nav.removeListener(_onNavChanged);
     _nav.dispose();
     _osmController.dispose();
@@ -221,11 +223,7 @@ class _MapHomeScreenState extends State<MapHomeScreen>
         _mapController = controller;
         if (!_didInitialFit && filtered.isNotEmpty) {
           _didInitialFit = true;
-          fitMapToStations(
-            googleController: controller,
-            osmController: _osmController,
-            stations: filtered,
-          );
+          fitGoogleMapToStations(controller, filtered);
         }
       },
       onSelectStation: _focusStation,
@@ -276,6 +274,7 @@ class _MapHomeScreenState extends State<MapHomeScreen>
               filteredStations: filtered,
               isNavigating: _nav.isNavigating,
               sheetHeightNotifier: _sheetHeightNotifier,
+              peekHeightNotifier: _peekHeightNotifier,
               onLocateTap: () => _loadLiveLocation(showError: true),
               onPageChanged: (i) => _focusStation(filtered[i]),
               onSelectStation: _focusStation,

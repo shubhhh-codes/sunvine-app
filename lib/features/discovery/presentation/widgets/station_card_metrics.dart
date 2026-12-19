@@ -15,14 +15,15 @@ class StationCardMetricsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = SunvinePalette.of(context);
     final portColor = switch (station.status) {
       StationStatus.available => SunvineColors.success,
-      StationStatus.busy => const Color(0xFFC2410C),
-      StationStatus.offline => SunvineColors.textSecondary,
+      StationStatus.busy => const Color(0xFFF97316),
+      StationStatus.offline => palette.textSecondary,
     };
-    const dot = Text(
+    final dot = Text(
       '•',
-      style: TextStyle(color: SunvineColors.textMuted, fontSize: 12),
+      style: TextStyle(color: palette.textSecondary, fontSize: 12),
     );
     return Wrap(
       spacing: 7,
@@ -31,8 +32,8 @@ class StationCardMetricsRow extends StatelessWidget {
       children: [
         Text(
           station.pricePerKwh,
-          style: const TextStyle(
-            color: SunvineColors.navy,
+          style: TextStyle(
+            color: palette.textPrimary,
             fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
@@ -40,8 +41,8 @@ class StationCardMetricsRow extends StatelessWidget {
         dot,
         Text(
           '${station.maxKw} kW',
-          style: const TextStyle(
-            color: SunvineColors.navy,
+          style: TextStyle(
+            color: palette.textPrimary,
             fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
@@ -59,8 +60,8 @@ class StationCardMetricsRow extends StatelessWidget {
           dot,
           Text(
             '${station.etaMinutes} min',
-            style: const TextStyle(
-              color: SunvineColors.textSecondary,
+            style: TextStyle(
+              color: palette.textSecondary,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -83,12 +84,13 @@ class StationConnectorChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = SunvinePalette.of(context);
     final isDc = type == 'DC';
     return Container(
       constraints: const BoxConstraints(minHeight: 32),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: isDc ? SunvineColors.navy : SunvineColors.muted,
+        color: isDc ? SunvineColors.navy : palette.surfaceMuted,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -97,13 +99,13 @@ class StationConnectorChip extends StatelessWidget {
           Icon(
             isDc ? Icons.bolt_rounded : Icons.electrical_services_rounded,
             size: 15,
-            color: isDc ? SunvineColors.primary : SunvineColors.navy,
+            color: isDc ? SunvineColors.primary : palette.textPrimary,
           ),
           const SizedBox(width: 4),
           Text(
             '$type $powerKw',
             style: TextStyle(
-              color: isDc ? Colors.white : SunvineColors.navy,
+              color: isDc ? Colors.white : palette.textPrimary,
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
@@ -128,6 +130,7 @@ class StationCardActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = SunvinePalette.of(context);
     return Row(
       children: [
         if (onNavigate != null) ...[
@@ -137,8 +140,8 @@ class StationCardActions extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onNavigate,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: SunvineColors.navy,
-                  side: const BorderSide(color: SunvineColors.navy, width: 1.3),
+                  foregroundColor: palette.textPrimary,
+                  side: BorderSide(color: palette.border, width: 1.3),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -162,8 +165,8 @@ class StationCardActions extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: SunvineColors.primary,
                 foregroundColor: SunvineColors.navy,
-                disabledBackgroundColor: SunvineColors.subtle,
-                disabledForegroundColor: SunvineColors.textSecondary,
+                disabledBackgroundColor: palette.surfaceMuted,
+                disabledForegroundColor: palette.textSecondary,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),

@@ -14,6 +14,7 @@ class MapLayoutCompact extends StatelessWidget {
     required this.filteredStations,
     required this.isNavigating,
     required this.sheetHeightNotifier,
+    required this.peekHeightNotifier,
     required this.onLocateTap,
     required this.onPageChanged,
     required this.onSelectStation,
@@ -29,6 +30,7 @@ class MapLayoutCompact extends StatelessWidget {
   final List<PrototypeStation> filteredStations;
   final bool isNavigating;
   final ValueNotifier<double> sheetHeightNotifier;
+  final ValueNotifier<double> peekHeightNotifier;
   final VoidCallback onLocateTap;
   final ValueChanged<int> onPageChanged;
   final ValueChanged<PrototypeStation> onSelectStation;
@@ -73,10 +75,10 @@ class MapLayoutCompact extends StatelessWidget {
           ),
         if (!discovery.isListView && !isNavigating)
           ValueListenableBuilder<double>(
-            valueListenable: sheetHeightNotifier,
-            builder: (context, sheetHeight, child) => Positioned(
+            valueListenable: peekHeightNotifier,
+            builder: (context, peekHeight, child) => Positioned(
               right: pad.right + 16,
-              bottom: sheetHeight + 12,
+              bottom: peekHeight + 12,
               child: child!,
             ),
             child: MapRightFabs(
@@ -91,6 +93,7 @@ class MapLayoutCompact extends StatelessWidget {
             stations: filteredStations,
             selectedStationId: discovery.selectedStationId,
             sheetHeightNotifier: sheetHeightNotifier,
+            peekHeightNotifier: peekHeightNotifier,
             onPageChanged: onPageChanged,
             onSelectStation: onSelectStation,
             onOpenStation: onOpenStation,

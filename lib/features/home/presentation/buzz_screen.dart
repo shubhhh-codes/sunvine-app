@@ -79,112 +79,116 @@ class _BuzzScreenState extends State<BuzzScreen> {
             ),
           ),
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      _SectionTile(
-                        icon: Icons.explore_rounded,
-                        label: 'Discover',
-                        selected: _section == 0,
-                        onTap: () => setState(() => _section = 0),
-                      ),
-                      const SizedBox(width: 10),
-                      _SectionTile(
-                        icon: Icons.bookmark_rounded,
-                        label: 'Saved (${_savedIds.length})',
-                        selected: _section == 1,
-                        onTap: () => setState(() => _section = 1),
-                      ),
-                      const SizedBox(width: 10),
-                      _SectionTile(
-                        icon: Icons.schedule_rounded,
-                        label: 'Coming Soon',
-                        selected: _section == 2,
-                        onTap: () => setState(() => _section = 2),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      for (final (i, label) in [
-                        (0, 'All'),
-                        (1, '#Sunvine'),
-                        (2, '#Trips'),
-                      ])
-                        Expanded(
-                          child: InkWell(
-                            onTap: () => setState(() => _tagIndex = i),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  bottom: BorderSide(
+            child: ResponsiveContent(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        _SectionTile(
+                          icon: Icons.explore_rounded,
+                          label: 'Discover',
+                          selected: _section == 0,
+                          onTap: () => setState(() => _section = 0),
+                        ),
+                        const SizedBox(width: 10),
+                        _SectionTile(
+                          icon: Icons.bookmark_rounded,
+                          label: 'Saved (${_savedIds.length})',
+                          selected: _section == 1,
+                          onTap: () => setState(() => _section = 1),
+                        ),
+                        const SizedBox(width: 10),
+                        _SectionTile(
+                          icon: Icons.schedule_rounded,
+                          label: 'Coming Soon',
+                          selected: _section == 2,
+                          onTap: () => setState(() => _section = 2),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        for (final (i, label) in [
+                          (0, 'All'),
+                          (1, '#Sunvine'),
+                          (2, '#Trips'),
+                        ])
+                          Expanded(
+                            child: InkWell(
+                              onTap: () => setState(() => _tagIndex = i),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  border: Border(
+                                    bottom: BorderSide(
+                                      color: _tagIndex == i
+                                          ? SunvineColors.primary
+                                          : SunvineColors.border,
+                                      width: _tagIndex == i ? 2.5 : 1,
+                                    ),
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  label,
+                                  style: TextStyle(
                                     color: _tagIndex == i
-                                        ? SunvineColors.primary
-                                        : SunvineColors.border,
-                                    width: _tagIndex == i ? 2.5 : 1,
+                                        ? SunvineColors.navy
+                                        : SunvineColors.textSecondary,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                label,
-                                style: TextStyle(
-                                  color: _tagIndex == i
-                                      ? SunvineColors.navy
-                                      : SunvineColors.textSecondary,
-                                  fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            onChanged: (v) => setState(() => _query = v.trim()),
+                            decoration: InputDecoration(
+                              hintText: 'Search posts...',
+                              prefixIcon: const Icon(Icons.search_rounded),
+                              isDense: true,
+                              filled: true,
+                              fillColor: SunvineColors.canvas,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: SunvineColors.border,
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: SunvineColors.border,
                                 ),
                               ),
                             ),
                           ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          onChanged: (v) => setState(() => _query = v.trim()),
-                          decoration: InputDecoration(
-                            hintText: 'Search posts...',
-                            prefixIcon: const Icon(Icons.search_rounded),
-                            isDense: true,
-                            filled: true,
-                            fillColor: SunvineColors.canvas,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(
-                                color: SunvineColors.border,
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: const BorderSide(
-                                color: SunvineColors.border,
-                              ),
-                            ),
+                        const SizedBox(width: 8),
+                        ActionChip(
+                          avatar: const Icon(Icons.sort_rounded, size: 16),
+                          label: Text(
+                            _sortMostLiked ? 'Most Liked' : 'Latest',
+                            style: const TextStyle(fontSize: 12),
                           ),
+                          onPressed: () =>
+                              setState(() => _sortMostLiked = !_sortMostLiked),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      ActionChip(
-                        avatar: const Icon(Icons.sort_rounded, size: 16),
-                        label: Text(
-                          _sortMostLiked ? 'Most Liked' : 'Latest',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        onPressed: () =>
-                            setState(() => _sortMostLiked = !_sortMostLiked),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -204,27 +208,29 @@ class _BuzzScreenState extends State<BuzzScreen> {
                 itemCount: posts.length,
                 itemBuilder: (context, index) {
                   final post = posts[index];
-                  return BuzzPostCard(
-                    post: post,
-                    liked: _likedIds.contains(post.id),
-                    saved: _savedIds.contains(post.id),
-                    extraComments: _addedComments[post.id]?.length ?? 0,
-                    onToggleLike: () => setState(() {
-                      if (!_likedIds.add(post.id)) _likedIds.remove(post.id);
-                    }),
-                    onToggleSave: () => setState(() {
-                      if (!_savedIds.add(post.id)) _savedIds.remove(post.id);
-                    }),
-                    onOpenComments: () => showBuzzCommentsSheet(
-                      context: context,
+                  return ResponsiveContent(
+                    child: BuzzPostCard(
                       post: post,
-                      addedComments:
-                          _addedComments[post.id] ?? const <String>[],
-                      onAddComment: (comment) => setState(() {
-                        _addedComments
-                            .putIfAbsent(post.id, () => <String>[])
-                            .add(comment);
+                      liked: _likedIds.contains(post.id),
+                      saved: _savedIds.contains(post.id),
+                      extraComments: _addedComments[post.id]?.length ?? 0,
+                      onToggleLike: () => setState(() {
+                        if (!_likedIds.add(post.id)) _likedIds.remove(post.id);
                       }),
+                      onToggleSave: () => setState(() {
+                        if (!_savedIds.add(post.id)) _savedIds.remove(post.id);
+                      }),
+                      onOpenComments: () => showBuzzCommentsSheet(
+                        context: context,
+                        post: post,
+                        addedComments:
+                            _addedComments[post.id] ?? const <String>[],
+                        onAddComment: (comment) => setState(() {
+                          _addedComments
+                              .putIfAbsent(post.id, () => <String>[])
+                              .add(comment);
+                        }),
+                      ),
                     ),
                   );
                 },

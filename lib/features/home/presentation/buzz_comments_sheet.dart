@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../shared/widgets/sunvine_widgets.dart';
 import 'buzz_demo_posts.dart';
 
 void showBuzzCommentsSheet({
@@ -10,14 +11,8 @@ void showBuzzCommentsSheet({
   required ValueChanged<String> onAddComment,
 }) {
   final controller = TextEditingController();
-  showModalBottomSheet<void>(
+  showSunvineSheet<void>(
     context: context,
-    isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(SunvineRadii.sheet),
-      ),
-    ),
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSheetState) {
         final allComments = [...post.comments, ...addedComments];

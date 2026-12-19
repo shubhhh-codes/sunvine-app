@@ -61,43 +61,42 @@ class _VehicleSheetState extends State<VehicleSheet> {
               ),
             ),
             const SizedBox(height: 18),
-            Row(
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
               children: _vehicles.map((item) {
                 final active = _selected == item.$1;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: InkWell(
-                    onTap: () => setState(() => _selected = item.$1),
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      width: 124,
-                      padding: const EdgeInsets.symmetric(vertical: 18),
-                      decoration: BoxDecoration(
+                return InkWell(
+                  onTap: () => setState(() => _selected = item.$1),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    width: 124,
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    decoration: BoxDecoration(
+                      color: active
+                          ? SunvineColors.selectedGreenBg
+                          : SunvineColors.subtle,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
                         color: active
-                            ? SunvineColors.selectedGreenBg
-                            : SunvineColors.subtle,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: active
-                              ? SunvineColors.selectedGreenBorder
-                              : SunvineColors.border,
-                          width: 1.5,
-                        ),
+                            ? SunvineColors.selectedGreenBorder
+                            : SunvineColors.border,
+                        width: 1.5,
                       ),
-                      child: Column(
-                        children: [
-                          Icon(item.$2, size: 42, color: SunvineColors.navy),
-                          const SizedBox(height: 10),
-                          Text(
-                            item.$1,
-                            style: const TextStyle(
-                              color: SunvineColors.navy,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(item.$2, size: 42, color: SunvineColors.navy),
+                        const SizedBox(height: 10),
+                        Text(
+                          item.$1,
+                          style: const TextStyle(
+                            color: SunvineColors.navy,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 );

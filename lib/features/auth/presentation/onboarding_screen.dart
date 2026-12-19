@@ -61,109 +61,112 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: _pageIndex < _slides.length - 1
-                    ? GestureDetector(
-                        onTap: _goToLogin,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: SunvineColors.muted,
-                            borderRadius: BorderRadius.circular(
-                              SunvineRadii.pill,
+        child: ResponsiveContent(
+          maxWidth: 520,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: Column(
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: _pageIndex < _slides.length - 1
+                      ? GestureDetector(
+                          onTap: _goToLogin,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: SunvineColors.muted,
+                              borderRadius: BorderRadius.circular(
+                                SunvineRadii.pill,
+                              ),
+                            ),
+                            child: const Text(
+                              'Skip',
+                              style: TextStyle(
+                                color: SunvineColors.navy,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
-                          child: const Text(
-                            'Skip',
-                            style: TextStyle(
+                        )
+                      : const SizedBox(height: 34),
+                ),
+                const SizedBox(height: 16),
+                const SunvineWordmark(fontSize: 34),
+                Expanded(
+                  child: PageView.builder(
+                    controller: _controller,
+                    itemCount: _slides.length,
+                    onPageChanged: (i) => setState(() => _pageIndex = i),
+                    itemBuilder: (context, index) {
+                      final slide = _slides[index];
+                      return Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _CoralBlobIllustration(icon: slide.icon),
+                          const SizedBox(height: 36),
+                          Text(
+                            slide.title,
+                            style: const TextStyle(
                               color: SunvineColors.navy,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        ),
-                      )
-                    : const SizedBox(height: 34),
-              ),
-              const SizedBox(height: 16),
-              const SunvineWordmark(fontSize: 34),
-              Expanded(
-                child: PageView.builder(
-                  controller: _controller,
-                  itemCount: _slides.length,
-                  onPageChanged: (i) => setState(() => _pageIndex = i),
-                  itemBuilder: (context, index) {
-                    final slide = _slides[index];
-                    return Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _CoralBlobIllustration(icon: slide.icon),
-                        const SizedBox(height: 36),
-                        Text(
-                          slide.title,
-                          style: const TextStyle(
-                            color: SunvineColors.navy,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
+                          const SizedBox(height: 12),
+                          Text(
+                            slide.subtitle,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: SunvineColors.textSecondary,
+                              fontSize: 15,
+                              height: 1.45,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          slide.subtitle,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: SunvineColors.textSecondary,
-                            fontSize: 15,
-                            height: 1.45,
-                          ),
-                        ),
-                      ],
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(_slides.length, (i) {
+                    final active = i == _pageIndex;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 5),
+                      width: active ? 10 : 8,
+                      height: active ? 10 : 8,
+                      decoration: BoxDecoration(
+                        color: active
+                            ? SunvineColors.primary
+                            : SunvineColors.border,
+                        shape: BoxShape.circle,
+                      ),
                     );
+                  }),
+                ),
+                const SizedBox(height: 24),
+                PrimaryButton(
+                  label: 'Getting Started',
+                  onPressed: () {
+                    if (_pageIndex < _slides.length - 1) {
+                      _controller.nextPage(
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOut,
+                      );
+                    } else {
+                      _goToLogin();
+                    }
                   },
                 ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(_slides.length, (i) {
-                  final active = i == _pageIndex;
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.symmetric(horizontal: 5),
-                    width: active ? 10 : 8,
-                    height: active ? 10 : 8,
-                    decoration: BoxDecoration(
-                      color: active
-                          ? SunvineColors.primary
-                          : SunvineColors.border,
-                      shape: BoxShape.circle,
-                    ),
-                  );
-                }),
-              ),
-              const SizedBox(height: 24),
-              PrimaryButton(
-                label: 'Getting Started',
-                onPressed: () {
-                  if (_pageIndex < _slides.length - 1) {
-                    _controller.nextPage(
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOut,
-                    );
-                  } else {
-                    _goToLogin();
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-            ],
+                const SizedBox(height: 12),
+              ],
+            ),
           ),
         ),
       ),

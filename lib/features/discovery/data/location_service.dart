@@ -1,12 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 class LocationAccessException implements Exception {
-  const LocationAccessException(this.message);
+  const LocationAccessException(this.message, {this.isTimeout = false});
 
   final String message;
+  final bool isTimeout;
 
   @override
   String toString() => message;
@@ -55,15 +57,40 @@ class LocationService {
     try {
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 6),
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 10),
         ),
       );
       return LatLng(position.latitude, position.longitude);
     } on TimeoutException {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        try {
+          final fallback = await Geolocator.getCurrentPosition(
+            locationSettings: AndroidSettings(
+              accuracy: LocationAccuracy.medium,
+              forceLocationManager: true,
+              timeLimit: const Duration(seconds: 8),
+            ),
+          );
+          return LatLng(fallback.latitude, fallback.longitude);
+        } on TimeoutException {
+          // Fall through to last-known position check below.
+        }
+      }
+      final lastKnown = await Geolocator.getLastKnownPosition();
+      if (lastKnown != null) {
+        return LatLng(lastKnown.latitude, lastKnown.longitude);
+      }
       throw const LocationAccessException(
-        'Location timed out. Tap the locate button to retry.',
+        'Location timed out',
+        isTimeout: true,
       );
+    } on Exception catch (e) {
+      final lastKnown = await Geolocator.getLastKnownPosition();
+      if (lastKnown != null) {
+        return LatLng(lastKnown.latitude, lastKnown.longitude);
+      }
+      throw LocationAccessException('Could not get location: $e');
     }
   }
 

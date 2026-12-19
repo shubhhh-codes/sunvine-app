@@ -25,5 +25,8 @@ ThemeData buildAppTheme() {
       ),
     ),
     dividerColor: SunvineColors.border,
+    bottomSheetTheme: const BottomSheetThemeData(
+      constraints: BoxConstraints(maxWidth: double.infinity),
+    ),
   );
 }

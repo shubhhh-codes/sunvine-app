@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../shared/widgets/sunvine_widgets.dart';
 import '../../discovery/data/prototype_stations.dart';
 import '../../discovery/presentation/screens/station_detail_screen.dart';
 
@@ -14,13 +15,8 @@ PrototypeStation matchStationFromCode(String code) {
 
 Future<void> showQrDetectedSheet(BuildContext context, String rawCode) async {
   final station = matchStationFromCode(rawCode);
-  await showModalBottomSheet<void>(
+  await showSunvineSheet<void>(
     context: context,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(SunvineRadii.sheet),
-      ),
-    ),
     builder: (ctx) => Padding(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
       child: Column(
@@ -129,14 +125,8 @@ void showQrManualEntrySheet(
   ValueChanged<String> onSubmitCode,
 ) {
   final textController = TextEditingController();
-  showModalBottomSheet<void>(
+  showSunvineSheet<void>(
     context: context,
-    isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(SunvineRadii.sheet),
-      ),
-    ),
     builder: (ctx) => Padding(
       padding: EdgeInsets.fromLTRB(
         20,

@@ -16,10 +16,9 @@ class _WalletScreenState extends State<WalletScreen> {
   double _balance = 0;
 
   void _openAddCredits() {
-    showModalBottomSheet<void>(
+    showSunvineSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      transparent: true,
       builder: (_) => AddCreditsSheet(
         onAdded: (amount) => setState(() => _balance += amount),
       ),
@@ -102,119 +101,121 @@ class _WalletScreenState extends State<WalletScreen> {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [
-                          SunvineColors.warmCream,
-                          SunvineColors.greenHeaderEnd,
+            ResponsiveContent(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            SunvineColors.warmCream,
+                            SunvineColors.greenHeaderEnd,
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(SunvineRadii.card),
+                        border: Border.all(
+                          color: SunvineColors.primary.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: const Row(
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Available Sunvine Coins >',
+                                style: TextStyle(
+                                  color: SunvineColors.navy,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              SizedBox(height: 10),
+                              Text(
+                                '0  ⚡',
+                                style: TextStyle(
+                                  color: SunvineColors.navy,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Spacer(),
+                          Icon(
+                            Icons.savings_rounded,
+                            size: 46,
+                            color: SunvineColors.navy,
+                          ),
                         ],
                       ),
-                      borderRadius: BorderRadius.circular(SunvineRadii.card),
-                      border: Border.all(
-                        color: SunvineColors.primary.withValues(alpha: 0.4),
+                    ),
+                    const SizedBox(height: 14),
+                    MilesBannerCard(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const MilesMembershipScreen(),
+                        ),
                       ),
                     ),
-                    child: const Row(
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 20),
+                    const Text(
+                      'Sunvine Wallet Activity',
+                      style: TextStyle(
+                        color: SunvineColors.navy,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    if (_balance == 0)
+                      const Center(
+                        child: EmptyStateView(
+                          icon: Icons.account_balance_wallet_outlined,
+                          title: 'No payment history found',
+                          subtitle: 'Top up your wallet to view charging & credit transactions.',
+                        ),
+                      )
+                    else
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: SunvineColors.subtle,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: SunvineColors.border),
+                        ),
+                        child: Row(
                           children: [
-                            Text(
-                              'Available Sunvine Coins >',
-                              style: TextStyle(
-                                color: SunvineColors.navy,
-                                fontWeight: FontWeight.w700,
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              color: SunvineColors.success,
+                            ),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Text(
+                                'Prototype Wallet Top-Up',
+                                style: TextStyle(
+                                  color: SunvineColors.navy,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                            SizedBox(height: 10),
                             Text(
-                              '0  ⚡',
-                              style: TextStyle(
-                                color: SunvineColors.navy,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
+                              '+ ₹${_balance.toStringAsFixed(0)}',
+                              style: const TextStyle(
+                                color: SunvineColors.success,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
                         ),
-                        Spacer(),
-                        Icon(
-                          Icons.savings_rounded,
-                          size: 46,
-                          color: SunvineColors.navy,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  MilesBannerCard(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const MilesMembershipScreen(),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'Sunvine Wallet Activity',
-                    style: TextStyle(
-                      color: SunvineColors.navy,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  if (_balance == 0)
-                    const Center(
-                      child: EmptyStateView(
-                        icon: Icons.account_balance_wallet_outlined,
-                        title: 'No payment history found',
-                        subtitle: 'Top up your wallet to view charging & credit transactions.',
-                      ),
-                    )
-                  else
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: SunvineColors.subtle,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: SunvineColors.border),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.check_circle_rounded,
-                            color: SunvineColors.success,
-                          ),
-                          const SizedBox(width: 12),
-                          const Expanded(
-                            child: Text(
-                              'Prototype Wallet Top-Up',
-                              style: TextStyle(
-                                color: SunvineColors.navy,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            '+ ₹${_balance.toStringAsFixed(0)}',
-                            style: const TextStyle(
-                              color: SunvineColors.success,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],

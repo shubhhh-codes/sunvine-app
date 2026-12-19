@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_tokens.dart';
 
+export 'sunvine_sheet.dart';
+
 class SunvineWordmark extends StatelessWidget {
   const SunvineWordmark({
     this.color = SunvineColors.navy,
@@ -96,7 +98,7 @@ class FilterChipPill extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(SunvineRadii.pill),
         child: Container(
-          height: 36,
+          height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(SunvineRadii.pill),

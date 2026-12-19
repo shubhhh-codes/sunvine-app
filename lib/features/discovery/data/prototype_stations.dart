@@ -1,3 +1,5 @@
+enum StationStatus { available, busy, offline }
+
 class PrototypeCharger {
   const PrototypeCharger({
     required this.name,
@@ -26,7 +28,12 @@ class PrototypeStation {
     required this.fullAddress,
     required this.distanceKm,
     required this.connectors,
-    required this.available,
+    required this.status,
+    required this.freePorts,
+    required this.totalPorts,
+    required this.maxKw,
+    required this.pricePerKwh,
+    required this.etaMinutes,
     required this.open247,
     required this.isSunvineOwned,
     required this.latitude,
@@ -40,12 +47,19 @@ class PrototypeStation {
   final String fullAddress;
   final String distanceKm;
   final List<String> connectors;
-  final bool available;
+  final StationStatus status;
+  final int freePorts;
+  final int totalPorts;
+  final int maxKw;
+  final String pricePerKwh;
+  final int etaMinutes;
   final bool open247;
   final bool isSunvineOwned;
   final double latitude;
   final double longitude;
   final List<PrototypeCharger> chargers;
+
+  bool get available => status == StationStatus.available;
 }
 
 const double prototypeUserLat = 22.2950;
@@ -59,7 +73,12 @@ const List<PrototypeStation> prototypeStations = [
     fullAddress: 'Crystal Mall, Kalawad Road, Rajkot, Gujarat 360005, India',
     distanceKm: '1.8km away',
     connectors: ['AC', 'DC'],
-    available: true,
+    status: StationStatus.available,
+    freePorts: 2,
+    totalPorts: 4,
+    maxKw: 30,
+    pricePerKwh: '₹18.50/kWh',
+    etaMinutes: 6,
     open247: true,
     isSunvineOwned: true,
     latitude: 22.2889,
@@ -92,7 +111,12 @@ const List<PrototypeStation> prototypeStations = [
     fullAddress: 'Race Course Ring Rd, Rajkot, Gujarat 360001, India',
     distanceKm: '2.9km away',
     connectors: ['DC'],
-    available: true,
+    status: StationStatus.busy,
+    freePorts: 0,
+    totalPorts: 2,
+    maxKw: 60,
+    pricePerKwh: '₹19.90/kWh',
+    etaMinutes: 9,
     open247: true,
     isSunvineOwned: true,
     latitude: 22.3018,
@@ -110,13 +134,56 @@ const List<PrototypeStation> prototypeStations = [
     ],
   ),
   PrototypeStation(
+    id: 'sv-3',
+    name: 'Sunvine Depot — 150ft Ring Rd',
+    address: 'Nana Mava Circle',
+    fullAddress: '150ft Ring Road, Nana Mava, Rajkot, Gujarat 360005, India',
+    distanceKm: '3.4km away',
+    connectors: ['AC', 'DC'],
+    status: StationStatus.available,
+    freePorts: 3,
+    totalPorts: 4,
+    maxKw: 60,
+    pricePerKwh: '₹17.50/kWh',
+    etaMinutes: 11,
+    open247: true,
+    isSunvineOwned: true,
+    latitude: 22.2755,
+    longitude: 70.7795,
+    chargers: [
+      PrototypeCharger(
+        name: 'Sunvine Hyper 60kW',
+        type: 'DC',
+        powerKw: '60kW',
+        pricePerKwh: '₹17.50/kWh',
+        connectorType: 'CCS-2',
+        lastUsed: '10 mins ago',
+        compatible: true,
+      ),
+      PrototypeCharger(
+        name: 'Sunvine AC 7kW',
+        type: 'AC',
+        powerKw: '7kW',
+        pricePerKwh: '₹13.50/kWh',
+        connectorType: 'Type-2',
+        lastUsed: '45 mins ago',
+        compatible: true,
+      ),
+    ],
+  ),
+  PrototypeStation(
     id: 'ext-3',
     name: 'Shreenathji Motors (Public)',
     address: 'ShriRang Nagar-18',
     fullAddress: 'ShriRang Nagar-18, Rajkot, Gujarat 360005, India',
     distanceKm: '4.2km away',
     connectors: ['AC', 'DC'],
-    available: true,
+    status: StationStatus.offline,
+    freePorts: 0,
+    totalPorts: 2,
+    maxKw: 22,
+    pricePerKwh: '₹16.95/kWh',
+    etaMinutes: 14,
     open247: true,
     isSunvineOwned: false,
     latitude: 22.2795,

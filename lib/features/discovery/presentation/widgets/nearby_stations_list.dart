@@ -4,6 +4,7 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../data/prototype_stations.dart';
 import '../controllers/navigation_controller.dart';
 import 'navigation_banner.dart';
+import 'map_right_fabs.dart';
 import 'station_card.dart';
 
 class NavigationOverlay extends StatelessWidget {
@@ -182,19 +183,12 @@ class MyLocationFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: SunvineColors.canvas,
-      borderRadius: BorderRadius.circular(14),
-      elevation: 3,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: const SizedBox(
-          width: 46,
-          height: 46,
-          child: Icon(Icons.my_location_rounded, color: SunvineColors.navy),
-        ),
-      ),
+    return MapActionButton(
+      icon: Icons.my_location_rounded,
+      background: SunvineColors.canvas,
+      foreground: SunvineColors.navy,
+      tooltip: 'My location',
+      onTap: onTap,
     );
   }
 }

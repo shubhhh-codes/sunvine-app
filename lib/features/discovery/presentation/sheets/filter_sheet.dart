@@ -97,6 +97,7 @@ class _FilterSheetState extends State<FilterSheet> {
           const Divider(height: 1),
           Expanded(
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
                   width: 136,
@@ -133,25 +134,28 @@ class _FilterSheetState extends State<FilterSheet> {
                   ),
                 ),
                 Expanded(
-                  child: Padding(
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.all(16),
-                    child: Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: activeItems.map((opt) {
-                        final selected = _selectedOptions.contains(opt);
-                        return FilterChipPill(
-                          label: opt,
-                          selected: selected,
-                          onTap: () => setState(() {
-                            if (selected) {
-                              _selectedOptions.remove(opt);
-                            } else {
-                              _selectedOptions.add(opt);
-                            }
-                          }),
-                        );
-                      }).toList(),
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: activeItems.map((opt) {
+                          final selected = _selectedOptions.contains(opt);
+                          return FilterChipPill(
+                            label: opt,
+                            selected: selected,
+                            onTap: () => setState(() {
+                              if (selected) {
+                                _selectedOptions.remove(opt);
+                              } else {
+                                _selectedOptions.add(opt);
+                              }
+                            }),
+                          );
+                        }).toList(),
+                      ),
                     ),
                   ),
                 ),

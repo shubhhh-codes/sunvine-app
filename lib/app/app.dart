@@ -23,6 +23,10 @@ class SunvineApp extends StatelessWidget {
       title: 'Sunvine EV',
       debugShowCheckedModeBanner: environment != AppEnvironment.production,
       theme: buildAppTheme(),
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: _AuthGate(sessionStore: sessionStore),
     );
   }

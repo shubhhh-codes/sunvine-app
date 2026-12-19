@@ -4,46 +4,70 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_tokens.dart';
+import '../../data/prototype_stations.dart';
 
+/// Caches generated marker [BitmapDescriptor]s per status, selection, and cluster count.
 class MapMarkerIcons {
-  MapMarkerIcons._({
-    required this.sunvineDefault,
-    required this.sunvineSelected,
-    required this.partnerDefault,
-    required this.partnerSelected,
-  });
+  MapMarkerIcons._(this._ratio);
 
-  final BitmapDescriptor sunvineDefault;
-  final BitmapDescriptor sunvineSelected;
-  final BitmapDescriptor partnerDefault;
-  final BitmapDescriptor partnerSelected;
-
-  BitmapDescriptor forStation({
-    required bool isSunvineOwned,
-    required bool selected,
-  }) {
-    if (isSunvineOwned) {
-      return selected ? sunvineSelected : sunvineDefault;
-    }
-    return selected ? partnerSelected : partnerDefault;
-  }
+  final double _ratio;
+  final Map<String, BitmapDescriptor> _stationCache = {};
+  final Map<int, BitmapDescriptor> _clusterCache = {};
 
   static Future<MapMarkerIcons> load({required double pixelRatio}) async {
-    final ratio = pixelRatio.clamp(1.0, 4.0);
-    return MapMarkerIcons._(
-      sunvineDefault: await _buildSunvinePin(selected: false, ratio: ratio),
-      sunvineSelected: await _buildSunvinePin(selected: true, ratio: ratio),
-      partnerDefault: await _buildPartnerPin(selected: false, ratio: ratio),
-      partnerSelected: await _buildPartnerPin(selected: true, ratio: ratio),
+    final cache = MapMarkerIcons._(pixelRatio.clamp(1.0, 4.0));
+    for (final status in StationStatus.values) {
+      await cache.preloadStation(status: status, selected: false);
+      await cache.preloadStation(status: status, selected: true);
+    }
+    return cache;
+  }
+
+  Future<void> preloadStation({
+    required StationStatus status,
+    required bool selected,
+  }) async {
+    final key = '${status.name}_$selected';
+    if (_stationCache.containsKey(key)) return;
+    _stationCache[key] = await _buildStatusPin(
+      status: status,
+      selected: selected,
+      ratio: _ratio,
     );
   }
 
-  static Future<BitmapDescriptor> _buildSunvinePin({
+  BitmapDescriptor? forStation({
+    required StationStatus status,
+    required bool selected,
+  }) {
+    return _stationCache['${status.name}_$selected'];
+  }
+
+  BitmapDescriptor? clusterFor(int count) => _clusterCache[count];
+
+  Future<BitmapDescriptor> getOrBuildCluster(int count) async {
+    final existing = _clusterCache[count];
+    if (existing != null) return existing;
+    final built = await _buildClusterPin(count: count, ratio: _ratio);
+    _clusterCache[count] = built;
+    return built;
+  }
+
+  static Color colorForStatus(StationStatus status) {
+    return switch (status) {
+      StationStatus.available => SunvineColors.success,
+      StationStatus.busy => const Color(0xFFF97316),
+      StationStatus.offline => const Color(0xFF64748B),
+    };
+  }
+
+  static Future<BitmapDescriptor> _buildStatusPin({
+    required StationStatus status,
     required bool selected,
     required double ratio,
   }) async {
-    final w = (selected ? 28.0 : 23.0) * ratio;
-    final h = (selected ? 36.0 : 30.0) * ratio;
+    final w = (selected ? 34.0 : 24.0) * ratio;
+    final h = (selected ? 44.0 : 32.0) * ratio;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     final headCenter = Offset(w / 2, w * 0.48);
@@ -57,14 +81,18 @@ class MapMarkerIcons {
       );
     }
 
+    final fillColor = selected ? SunvineColors.primary : colorForStatus(status);
+    final borderColor = selected ? SunvineColors.navy : Colors.white;
+    final iconColor = selected ? SunvineColors.navy : Colors.white;
+
     final pinPath = _teardropPath(w, h, headCenter, r);
-    canvas.drawPath(pinPath, Paint()..color = SunvineColors.navy);
+    canvas.drawPath(pinPath, Paint()..color = fillColor);
     canvas.drawPath(
       pinPath,
       Paint()
-        ..color = SunvineColors.primary
+        ..color = borderColor
         ..style = PaintingStyle.stroke
-        ..strokeWidth = (selected ? 1.8 : 1.4) * ratio,
+        ..strokeWidth = (selected ? 2.2 : 1.5) * ratio,
     );
 
     final bolt = Path()
@@ -75,34 +103,44 @@ class MapMarkerIcons {
       ..lineTo(headCenter.dx + r * 0.32, headCenter.dy - r * 0.05)
       ..lineTo(headCenter.dx - r * 0.02, headCenter.dy - r * 0.05)
       ..close();
-    canvas.drawPath(bolt, Paint()..color = SunvineColors.primary);
+    canvas.drawPath(bolt, Paint()..color = iconColor);
 
     return _toDescriptor(recorder, w.round(), h.round(), ratio);
   }
 
-  static Future<BitmapDescriptor> _buildPartnerPin({
-    required bool selected,
+  static Future<BitmapDescriptor> _buildClusterPin({
+    required int count,
     required double ratio,
   }) async {
-    final w = (selected ? 22.0 : 18.0) * ratio;
-    final h = (selected ? 28.0 : 23.0) * ratio;
+    final size = 38.0 * ratio;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
-    final headCenter = Offset(w / 2, w * 0.48);
-    final r = w * 0.38;
+    final center = Offset(size / 2, size / 2);
 
-    final pinPath = _teardropPath(w, h, headCenter, r);
-    canvas.drawPath(pinPath, Paint()..color = const Color(0xFF475569));
-    canvas.drawPath(
-      pinPath,
+    canvas.drawCircle(center, size * 0.48, Paint()..color = SunvineColors.navy);
+    canvas.drawCircle(
+      center,
+      size * 0.44,
       Paint()
-        ..color = Colors.white
+        ..color = SunvineColors.primary
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3 * ratio,
+        ..strokeWidth = 2.4 * ratio,
     );
-    canvas.drawCircle(headCenter, r * 0.32, Paint()..color = Colors.white);
 
-    return _toDescriptor(recorder, w.round(), h.round(), ratio);
+    final tp = TextPainter(
+      text: TextSpan(
+        text: '$count',
+        style: TextStyle(
+          color: SunvineColors.primary,
+          fontSize: 14 * ratio,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
+
+    return _toDescriptor(recorder, size.round(), size.round(), ratio);
   }
 
   static Path _teardropPath(double w, double h, Offset c, double r) {

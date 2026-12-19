@@ -1,17 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter_map/flutter_map.dart' as osm;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:latlong2/latlong.dart' as latlong;
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/location_service.dart';
 import '../../data/prototype_stations.dart';
 import '../../data/route_service.dart';
+import '../controllers/map_camera_helper.dart';
+import '../controllers/map_discovery_controller.dart';
 import '../controllers/navigation_controller.dart';
 import '../widgets/map_canvas.dart';
-import '../widgets/map_home_overlays.dart';
+import '../widgets/map_layout_breakpoints.dart';
+import '../widgets/map_layout_compact.dart';
+import '../widgets/map_layout_expanded.dart';
+import '../widgets/map_layout_tabletop.dart';
 import '../widgets/map_right_fabs.dart';
 import '../widgets/nearby_stations_list.dart';
-import '../widgets/station_carousel_overlay.dart';
 import 'station_detail_screen.dart';
 
 class MapHomeScreen extends StatefulWidget {
@@ -26,47 +31,49 @@ class _MapHomeScreenState extends State<MapHomeScreen>
   final LocationService _locationService = const LocationService();
   final NavigationSessionController _nav = NavigationSessionController();
   final osm.MapController _osmController = osm.MapController();
+  final ValueNotifier<double> _sheetHeightNotifier = ValueNotifier<double>(150);
+
   GoogleMapController? _mapController;
-  LatLng? _userLocation;
-  bool _hasLocationPermission = false;
-  String _selectedVehicle = '2-Wheeler';
-  bool _onlyAvailable = true;
-  bool _onlyFast = false;
-  bool _onlySunvineOwned = false;
-  bool _isListView = false;
-  String _selectedStationId = prototypeStations.first.id;
+  Timer? _timeoutBannerTimer;
+  bool _showTimeoutBanner = false;
+  bool _didInitialFit = false;
+  bool _isSheetExpanded = false;
 
   @override
   void initState() {
     super.initState();
     _nav.addListener(_onNavChanged);
-    _loadLiveLocation();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadLiveLocation();
+    });
   }
 
   void _onNavChanged() {
     if (mounted) setState(() {});
   }
 
-  Future<void> _loadLiveLocation() async {
+  Future<void> _loadLiveLocation({bool showError = false}) async {
+    final discovery = MapDiscoveryScope.of(context);
     final lastKnown = await _locationService.fetchLastKnownLocation();
     if (lastKnown != null && mounted) {
-      setState(() {
-        _userLocation = lastKnown;
-        _hasLocationPermission = true;
-      });
+      discovery.setUserLocation(lastKnown);
+      if (showError) {
+        await _animateToLatLng(lastKnown, 14.8);
+      }
     }
     try {
       final location = await _locationService.fetchCurrentLocation();
       if (!mounted) return;
-      setState(() {
-        _userLocation = location;
-        _hasLocationPermission = true;
-      });
-      await _mapController?.animateCamera(
-        CameraUpdate.newLatLngZoom(location, 14.4),
-      );
+      discovery.setUserLocation(location);
+      await _animateToLatLng(location, 14.8);
     } on LocationAccessException catch (error) {
       if (!mounted) return;
+      if (error.isTimeout) {
+        discovery.markLocationTimedOut();
+        _triggerTimeoutBanner(discovery);
+        return;
+      }
+      if (!showError) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(error.message),
@@ -79,8 +86,20 @@ class _MapHomeScreenState extends State<MapHomeScreen>
     }
   }
 
+  void _triggerTimeoutBanner(MapDiscoveryController discovery) {
+    if (!discovery.locationTimedOut) return;
+    discovery.consumeLocationTimeout();
+    _timeoutBannerTimer?.cancel();
+    setState(() => _showTimeoutBanner = true);
+    _timeoutBannerTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _showTimeoutBanner = false);
+    });
+  }
+
   @override
   void dispose() {
+    _timeoutBannerTimer?.cancel();
+    _sheetHeightNotifier.dispose();
     _nav.removeListener(_onNavChanged);
     _nav.dispose();
     _osmController.dispose();
@@ -100,18 +119,15 @@ class _MapHomeScreenState extends State<MapHomeScreen>
   }
 
   Future<void> _startNavigation(PrototypeStation station) async {
-    setState(() {
-      _isListView = false;
-      _selectedStationId = station.id;
-    });
+    final discovery = MapDiscoveryScope.of(context);
+    discovery.setListView(false);
+    discovery.selectStation(station.id);
     try {
       final origin =
-          _userLocation ?? await _locationService.fetchCurrentLocation();
+          discovery.userLocation ??
+          await _locationService.fetchCurrentLocation();
       if (!mounted) return;
-      setState(() {
-        _userLocation = origin;
-        _hasLocationPermission = true;
-      });
+      discovery.setUserLocation(origin);
       await _nav.startNavigation(
         station: station,
         origin: origin,
@@ -120,8 +136,13 @@ class _MapHomeScreenState extends State<MapHomeScreen>
       );
     } on LocationAccessException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.message)));
+      if (error.isTimeout) {
+        discovery.markLocationTimedOut();
+        _triggerTimeoutBanner(discovery);
+      } else {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
     } on RouteFetchException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -131,7 +152,9 @@ class _MapHomeScreenState extends State<MapHomeScreen>
 
   Future<void> _exitNavigation() async {
     await _nav.stopNavigation();
-    final target = _nav.currentLocation ?? _userLocation;
+    if (!mounted) return;
+    final discovery = MapDiscoveryScope.of(context);
+    final target = _nav.currentLocation ?? discovery.userLocation;
     if (target != null) {
       await _mapController?.animateCamera(
         CameraUpdate.newCameraPosition(
@@ -141,69 +164,125 @@ class _MapHomeScreenState extends State<MapHomeScreen>
     }
   }
 
-  void _focusStation(PrototypeStation station) {
-    setState(() => _selectedStationId = station.id);
-    if (useOpenStreetMap) {
-      _osmController.move(
-        latlong.LatLng(station.latitude, station.longitude),
-        14.4,
+  Future<void> _animateToLatLng(LatLng target, double zoom) =>
+      animateMapToLatLng(
+        googleController: _mapController,
+        osmController: _osmController,
+        target: target,
+        zoom: zoom,
       );
-      return;
-    }
-    _mapController?.animateCamera(
-      CameraUpdate.newLatLngZoom(
-        LatLng(station.latitude, station.longitude),
-        14.4,
-      ),
+
+  void _onSheetExpandChanged(bool expanded) {
+    _isSheetExpanded = expanded;
+    final discovery = MapDiscoveryScope.of(context);
+    final filtered = discovery.filteredStations;
+    if (filtered.isEmpty) return;
+    final s = filtered.firstWhere(
+      (x) => x.id == discovery.selectedStationId,
+      orElse: () => filtered.first,
+    );
+    _animateToLatLng(LatLng(s.latitude, s.longitude), expanded ? 15.6 : 14.0);
+  }
+
+  void _focusStation(PrototypeStation station) {
+    MapDiscoveryScope.of(context).selectStation(station.id);
+    _animateToLatLng(
+      LatLng(station.latitude, station.longitude),
+      _isSheetExpanded ? 15.6 : 14.4,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final filtered = prototypeStations.where((s) {
-      if (_onlyAvailable && !s.available) return false;
-      if (_onlyFast && !s.connectors.contains('DC')) return false;
-      if (_onlySunvineOwned && !s.isSunvineOwned) return false;
-      return true;
-    }).toList();
-    final cardHeight = (MediaQuery.of(context).size.height * 0.21).clamp(
-      152.0,
-      174.0,
+    final discovery = MapDiscoveryScope.of(context);
+    final filtered = discovery.filteredStations;
+    final layout = MapLayoutInfo.of(context);
+    final pad = MediaQuery.paddingOf(context);
+    final mapPadding = layout.mapPadding(pad);
+
+    final mapWidget = PrototypeMapCanvas(
+      mapKey: discovery.mapWidgetKey,
+      stations: _nav.isNavigating && _nav.activeStation != null
+          ? [_nav.activeStation!]
+          : filtered,
+      selectedStationId: discovery.selectedStationId,
+      hasLocationPermission: discovery.hasLocationPermission,
+      initialTarget: discovery.cameraTarget,
+      initialZoom: discovery.cameraZoom,
+      mapPadding: mapPadding,
+      polylines: _nav.buildPolylines(),
+      navigationPuck: _nav.isNavigating ? _nav.currentLocation : null,
+      navigationHeading: _nav.heading,
+      onCameraMoveStarted: _nav.onUserPanMap,
+      onCameraPositionChanged: (pos) =>
+          discovery.updateCamera(pos.target, pos.zoom),
+      osmController: _osmController,
+      onMapCreated: (controller) {
+        _mapController = controller;
+        if (!_didInitialFit && filtered.isNotEmpty) {
+          _didInitialFit = true;
+          fitMapToStations(
+            googleController: controller,
+            osmController: _osmController,
+            stations: filtered,
+          );
+        }
+      },
+      onSelectStation: _focusStation,
     );
+
+    final snackbar = _showTimeoutBanner
+        ? FloatingTimeoutSnackbar(
+            onRetry: () {
+              setState(() => _showTimeoutBanner = false);
+              _loadLiveLocation(showError: true);
+            },
+          )
+        : null;
 
     return Scaffold(
       body: Stack(
         children: [
-          if (_isListView)
-            NearbyStationsListView(
-              stations: filtered,
-              onBack: () => setState(() => _isListView = false),
+          if (layout.isTabletop)
+            MapLayoutTabletop(
+              mapWidget: mapWidget,
+              discovery: discovery,
+              filteredStations: filtered,
+              hingeBounds: layout.horizontalHinge!,
+              isNavigating: _nav.isNavigating,
+              onLocateTap: () => _loadLiveLocation(showError: true),
+              onSelectStation: _focusStation,
               onOpenStation: _openStation,
               onNavigateStation: _startNavigation,
+              floatingSnackbar: snackbar,
+            )
+          else if (layout.isTwoPane)
+            MapLayoutExpanded(
+              mapWidget: mapWidget,
+              discovery: discovery,
+              filteredStations: filtered,
+              layout: layout,
+              isNavigating: _nav.isNavigating,
+              onLocateTap: () => _loadLiveLocation(showError: true),
+              onSelectStation: _focusStation,
+              onOpenStation: _openStation,
+              onNavigateStation: _startNavigation,
+              floatingSnackbar: snackbar,
             )
           else
-            PrototypeMapCanvas(
-              stations: _nav.isNavigating && _nav.activeStation != null
-                  ? [_nav.activeStation!]
-                  : filtered,
-              selectedStationId: _selectedStationId,
-              hasLocationPermission: _hasLocationPermission,
-              initialTarget: _userLocation,
-              polylines: _nav.buildPolylines(),
-              navigationPuck: _nav.isNavigating ? _nav.currentLocation : null,
-              navigationHeading: _nav.heading,
-              onCameraMoveStarted: _nav.onUserPanMap,
-              osmController: _osmController,
-              onMapCreated: (controller) {
-                _mapController = controller;
-                final target = _userLocation;
-                if (target != null) {
-                  controller.animateCamera(
-                    CameraUpdate.newLatLngZoom(target, 14.4),
-                  );
-                }
-              },
-              onSelectStation: (s) => _focusStation(s),
+            MapLayoutCompact(
+              mapWidget: mapWidget,
+              discovery: discovery,
+              filteredStations: filtered,
+              isNavigating: _nav.isNavigating,
+              sheetHeightNotifier: _sheetHeightNotifier,
+              onLocateTap: () => _loadLiveLocation(showError: true),
+              onPageChanged: (i) => _focusStation(filtered[i]),
+              onSelectStation: _focusStation,
+              onOpenStation: _openStation,
+              onNavigateStation: _startNavigation,
+              onSheetExpandChanged: _onSheetExpandChanged,
+              floatingSnackbar: snackbar,
             ),
           if (_nav.isLoadingRoute) const RouteLoadingOverlay(),
           if (_nav.isNavigating)
@@ -211,60 +290,6 @@ class _MapHomeScreenState extends State<MapHomeScreen>
               controller: _nav,
               onRecenter: () => _nav.recenter(_mapController),
               onExit: _exitNavigation,
-            ),
-          if (!_isListView && !_nav.isNavigating)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: MapTopOverlay(
-                selectedVehicle: _selectedVehicle,
-                onlyAvailable: _onlyAvailable,
-                onlyFast: _onlyFast,
-                onlySunvineOwned: _onlySunvineOwned,
-                onVehicleChanged: (v) => setState(() => _selectedVehicle = v),
-                onToggleAvailable: () =>
-                    setState(() => _onlyAvailable = !_onlyAvailable),
-                onToggleFast: () => setState(() => _onlyFast = !_onlyFast),
-                onToggleSunvineOwned: () =>
-                    setState(() => _onlySunvineOwned = !_onlySunvineOwned),
-              ),
-            ),
-          if (!_isListView && !_nav.isNavigating)
-            Positioned(
-              left: 14,
-              bottom: cardHeight + 22,
-              child: MyLocationFab(onTap: _loadLiveLocation),
-            ),
-          if (!_isListView && !_nav.isNavigating)
-            Positioned(
-              right: 14,
-              bottom: cardHeight + 22,
-              child: MapRightFabs(
-                onListTap: () => setState(() => _isListView = true),
-              ),
-            ),
-          if (!_isListView && !_nav.isNavigating && filtered.isNotEmpty)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 12,
-              child: StationCarouselOverlay(
-                stations: filtered,
-                selectedStationId: _selectedStationId,
-                cardHeight: cardHeight,
-                onPageChanged: (i) => _focusStation(filtered[i]),
-                onOpenStation: _openStation,
-                onNavigateStation: _startNavigation,
-              ),
-            ),
-          if (_isListView)
-            Positioned(
-              right: 16,
-              bottom: 16,
-              child: MapBackToMapFab(
-                onTap: () => setState(() => _isListView = false),
-              ),
             ),
         ],
       ),

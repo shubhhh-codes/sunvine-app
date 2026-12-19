@@ -26,33 +26,36 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
           _buildTopBanner(context),
           Expanded(
             child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildStationSummary(),
-                  const SizedBox(height: 12),
-                  _buildTabBar(),
-                  if (_tabIndex == 0)
-                    StationChargerTab(chargers: widget.station.chargers),
-                  if (_tabIndex == 1)
-                    StationDetailsTab(
-                      fullAddress: widget.station.fullAddress,
-                      nearbyFilter: _nearbyFilter,
-                      onSelectNearby: (i) => setState(() => _nearbyFilter = i),
-                    ),
-                  if (_tabIndex == 2)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 28),
-                      child: Center(
-                        child: EmptyStateView(
-                          icon: Icons.rate_review_outlined,
-                          title: 'No reviews found',
-                          subtitle:
-                              'Be the first to review this charging station.',
+              child: ResponsiveContent(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildStationSummary(),
+                    const SizedBox(height: 12),
+                    _buildTabBar(),
+                    if (_tabIndex == 0)
+                      StationChargerTab(chargers: widget.station.chargers),
+                    if (_tabIndex == 1)
+                      StationDetailsTab(
+                        fullAddress: widget.station.fullAddress,
+                        nearbyFilter: _nearbyFilter,
+                        onSelectNearby: (i) =>
+                            setState(() => _nearbyFilter = i),
+                      ),
+                    if (_tabIndex == 2)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 28),
+                        child: Center(
+                          child: EmptyStateView(
+                            icon: Icons.rate_review_outlined,
+                            title: 'No reviews found',
+                            subtitle:
+                                'Be the first to review this charging station.',
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -113,7 +116,6 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
 
   Widget _buildTopBanner(BuildContext context) {
     return Container(
-      height: 165,
       width: double.infinity,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -122,47 +124,51 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
           end: Alignment.bottomRight,
         ),
       ),
-      padding: EdgeInsets.fromLTRB(
-        16,
-        MediaQuery.of(context).padding.top + 8,
-        16,
-        16,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              StationCircleIconButton(
-                icon: Icons.arrow_back_rounded,
-                onTap: () => Navigator.of(context).pop(),
+              Row(
+                children: [
+                  StationCircleIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                  const Spacer(),
+                  StationCircleIconButton(
+                    icon: Icons.share_rounded,
+                    onTap: () {},
+                  ),
+                  const SizedBox(width: 8),
+                  StationCircleIconButton(
+                    icon: Icons.bookmark_border_rounded,
+                    onTap: () {},
+                  ),
+                ],
               ),
-              const Spacer(),
-              StationCircleIconButton(icon: Icons.share_rounded, onTap: () {}),
-              const SizedBox(width: 8),
-              StationCircleIconButton(
-                icon: Icons.bookmark_border_rounded,
-                onTap: () {},
+              const SizedBox(height: 16),
+              Text(
+                widget.station.isSunvineOwned
+                    ? 'Sunvine Network Charger'
+                    : 'Partner Discovery Station',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              const Text(
+                'Tap-to-charge & live tariff snapshot',
+                style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 12),
               ),
             ],
           ),
-          const Spacer(),
-          Text(
-            widget.station.isSunvineOwned
-                ? 'Sunvine Network Charger'
-                : 'Partner Discovery Station',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 2),
-          const Text(
-            'Tap-to-charge & live tariff snapshot',
-            style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 12),
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -12,7 +12,8 @@ class AuthSessionStore {
 
   Future<bool> isLoggedIn() async {
     final value = await _storage.read(key: _loggedInKey);
-    return value == 'true';
+    final token = await _storage.read(key: _tokenKey);
+    return value == 'true' && token != null && token.isNotEmpty;
   }
 
   Future<String?> readToken() async {

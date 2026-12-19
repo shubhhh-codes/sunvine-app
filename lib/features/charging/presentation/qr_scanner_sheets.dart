@@ -1,20 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/network/sunvine_api_client.dart';
 import '../../../shared/widgets/sunvine_widgets.dart';
-import '../../discovery/data/prototype_stations.dart';
-import '../../discovery/presentation/screens/station_detail_screen.dart';
-
-PrototypeStation matchStationFromCode(String code) {
-  final normalized = code.toLowerCase();
-  if (normalized.contains('race') || normalized.contains('sv-2')) {
-    return prototypeStations[1];
-  }
-  return prototypeStations.first;
-}
+import '../../history/presentation/live_session_screen.dart';
+import '../data/charging_repository.dart';
 
 Future<void> showQrDetectedSheet(BuildContext context, String rawCode) async {
-  final station = matchStationFromCode(rawCode);
+  final repo = ChargingRepository();
+  ResolvedConnector? connector;
+  String? errorMsg;
+  try {
+    connector = await repo.resolveConnector(rawCode);
+  } on SunvineApiException catch (err) {
+    errorMsg = err.message;
+  }
+
+  if (!context.mounted) return;
+
   await showSunvineSheet<void>(
     context: context,
     builder: (ctx) => Padding(
@@ -60,60 +63,91 @@ Future<void> showQrDetectedSheet(BuildContext context, String rawCode) async {
             ],
           ),
           const SizedBox(height: 16),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: SunvineColors.warmCream,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  station.name,
-                  style: const TextStyle(
-                    color: SunvineColors.navy,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${station.chargers.first.name} • ${station.chargers.first.powerKw} • ${station.chargers.first.pricePerKwh}',
-                  style: const TextStyle(
-                    color: SunvineColors.textBody,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: SunvineColors.navy,
-                foregroundColor: SunvineColors.primary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(SunvineRadii.button),
-                ),
+          if (errorMsg != null || connector == null)
+            Text(
+              errorMsg ?? 'Could not resolve charger QR.',
+              style: const TextStyle(color: Colors.redAccent),
+            )
+          else ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: SunvineColors.warmCream,
+                borderRadius: BorderRadius.circular(14),
               ),
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute<void>(
-                    builder: (_) => StationDetailScreen(station: station),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    connector.stationName,
+                    style: const TextStyle(
+                      color: SunvineColors.navy,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                );
-              },
-              child: const Text(
-                'Open Charger & View Tariff',
-                style: TextStyle(fontWeight: FontWeight.w700),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${connector.ocppIdentity} • Gun #${connector.connectorIndex} (${connector.connectorType}, ${connector.maxKw}kW)',
+                    style: const TextStyle(
+                      color: SunvineColors.textBody,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Status: ${connector.isOnline ? connector.status : "Offline"} • ₹${(connector.ratePaisePerKwh / 100).toStringAsFixed(2)}/kWh + GST',
+                    style: const TextStyle(
+                      color: SunvineColors.navy,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SunvineColors.navy,
+                  foregroundColor: SunvineColors.primary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(SunvineRadii.button),
+                  ),
+                ),
+                onPressed: connector.isOnline
+                    ? () async {
+                        try {
+                          final session = await repo.startSession(
+                            connector!.connectorId,
+                          );
+                          if (!ctx.mounted) return;
+                          Navigator.of(ctx).pop();
+                          if (!context.mounted) return;
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  LiveSessionScreen(sessionId: session.id),
+                            ),
+                          );
+                        } on SunvineApiException catch (err) {
+                          if (!ctx.mounted) return;
+                          ScaffoldMessenger.of(
+                            ctx,
+                          ).showSnackBar(SnackBar(content: Text(err.message)));
+                        }
+                      }
+                    : null,
+                child: const Text(
+                  'Start Charging',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     ),
@@ -148,7 +182,7 @@ void showQrManualEntrySheet(
           ),
           const SizedBox(height: 6),
           const Text(
-            'Type the ID printed below the QR sticker or pick a demo charger.',
+            'Type the QR code or pick the live simulator connector.',
             style: TextStyle(color: SunvineColors.textSecondary, fontSize: 13),
           ),
           const SizedBox(height: 12),
@@ -156,7 +190,7 @@ void showQrManualEntrySheet(
             controller: textController,
             textCapitalization: TextCapitalization.characters,
             decoration: InputDecoration(
-              hintText: 'e.g. SV-KALAWAD-01',
+              hintText: 'e.g. SUNVINE-SIM-001-C1',
               filled: true,
               fillColor: SunvineColors.subtle,
               border: OutlineInputBorder(
@@ -170,17 +204,17 @@ void showQrManualEntrySheet(
             spacing: 8,
             children: [
               ActionChip(
-                label: const Text('Demo: SV-KALAWAD-01'),
+                label: const Text('Sim Gun 1: SUNVINE-SIM-001-C1'),
                 onPressed: () {
                   Navigator.of(ctx).pop();
-                  onSubmitCode('SV-KALAWAD-01');
+                  onSubmitCode('SUNVINE-SIM-001-C1');
                 },
               ),
               ActionChip(
-                label: const Text('Demo: SV-RACE-60'),
+                label: const Text('Sim Gun 2: SUNVINE-SIM-001-C2'),
                 onPressed: () {
                   Navigator.of(ctx).pop();
-                  onSubmitCode('SV-RACE-60');
+                  onSubmitCode('SUNVINE-SIM-001-C2');
                 },
               ),
             ],

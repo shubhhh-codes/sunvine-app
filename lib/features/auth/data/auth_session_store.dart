@@ -6,6 +6,7 @@ class AuthSessionStore {
 
   static const _loggedInKey = 'sunvine.auth.logged_in';
   static const _phoneKey = 'sunvine.auth.phone';
+  static const _tokenKey = 'sunvine.auth.jwt';
 
   final FlutterSecureStorage _storage;
 
@@ -14,15 +15,23 @@ class AuthSessionStore {
     return value == 'true';
   }
 
-  Future<void> markLoggedIn(String phoneNumber) async {
+  Future<String?> readToken() async {
+    return _storage.read(key: _tokenKey);
+  }
+
+  Future<void> markLoggedIn(String phoneNumber, {String? token}) async {
     await _storage.write(key: _loggedInKey, value: 'true');
     if (phoneNumber.isNotEmpty) {
       await _storage.write(key: _phoneKey, value: phoneNumber);
+    }
+    if (token != null && token.isNotEmpty) {
+      await _storage.write(key: _tokenKey, value: token);
     }
   }
 
   Future<void> clearSession() async {
     await _storage.delete(key: _loggedInKey);
     await _storage.delete(key: _phoneKey);
+    await _storage.delete(key: _tokenKey);
   }
 }

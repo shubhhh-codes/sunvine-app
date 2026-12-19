@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/network/sunvine_api_client.dart';
 import '../../../shared/widgets/sunvine_widgets.dart';
 import '../../home/presentation/root_shell.dart';
-import '../data/auth_session_store.dart';
+import '../data/auth_repository.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -13,23 +14,68 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final AuthRepository _authRepo = AuthRepository();
   final TextEditingController _phoneController = TextEditingController(
     text: '9876543210',
   );
+  final TextEditingController _otpController = TextEditingController();
   bool _acceptedTerms = true;
+  bool _otpRequested = false;
+  bool _loading = false;
+  String? _devOtpHint;
+  String? _errorText;
 
-  Future<void> _enterPrototype() async {
-    if (!_acceptedTerms) return;
-    await const AuthSessionStore().markLoggedIn(_phoneController.text.trim());
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const RootShell()),
-    );
+  Future<void> _requestOtp() async {
+    if (!_acceptedTerms || _loading) return;
+    setState(() {
+      _loading = true;
+      _errorText = null;
+    });
+    try {
+      final res = await _authRepo.requestOtp(_phoneController.text.trim());
+      if (!mounted) return;
+      setState(() {
+        _otpRequested = res.sent;
+        _devOtpHint = res.devOtp;
+        if (res.devOtp != null) {
+          _otpController.text = res.devOtp!;
+        }
+      });
+    } on SunvineApiException catch (err) {
+      if (!mounted) return;
+      setState(() => _errorText = err.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _verifyOtp() async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _errorText = null;
+    });
+    try {
+      await _authRepo.verifyOtp(
+        _phoneController.text.trim(),
+        _otpController.text.trim(),
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const RootShell()),
+      );
+    } on SunvineApiException catch (err) {
+      if (!mounted) return;
+      setState(() => _errorText = err.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
   void dispose() {
     _phoneController.dispose();
+    _otpController.dispose();
     super.dispose();
   }
 
@@ -110,10 +156,42 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                       ),
+                      if (_otpRequested) ...[
+                        const SizedBox(height: 14),
+                        TextField(
+                          controller: _otpController,
+                          keyboardType: TextInputType.number,
+                          maxLength: 6,
+                          decoration: InputDecoration(
+                            labelText: '6-digit OTP',
+                            helperText: _devOtpHint != null
+                                ? 'Dev OTP: $_devOtpHint'
+                                : null,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (_errorText != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          _errorText!,
+                          style: const TextStyle(
+                            color: Colors.redAccent,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 20),
                       PrimaryButton(
-                        label: 'Continue',
-                        onPressed: _acceptedTerms ? _enterPrototype : null,
+                        label: _loading
+                            ? 'Please wait...'
+                            : (_otpRequested ? 'Verify OTP' : 'Continue'),
+                        onPressed: _acceptedTerms && !_loading
+                            ? (_otpRequested ? _verifyOtp : _requestOtp)
+                            : null,
                       ),
                       const SizedBox(height: 40),
                       const Row(
@@ -134,7 +212,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 28),
                       InkWell(
-                        onTap: _enterPrototype,
+                        onTap: _acceptedTerms && !_loading ? _requestOtp : null,
                         borderRadius: BorderRadius.circular(30),
                         child: Container(
                           width: 56,

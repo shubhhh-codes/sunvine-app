@@ -1,57 +1,175 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/network/sunvine_api_client.dart';
+import '../../charging/data/charging_repository.dart';
+import 'live_session_screen.dart';
 
-class SessionsScreen extends StatelessWidget {
+class SessionsScreen extends StatefulWidget {
   const SessionsScreen({super.key});
+
+  @override
+  State<SessionsScreen> createState() => _SessionsScreenState();
+}
+
+class _SessionsScreenState extends State<SessionsScreen> {
+  final ChargingRepository _repo = ChargingRepository();
+  List<ChargingSessionModel> _sessions = const [];
+  bool _loading = true;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _errorText = null;
+    });
+    try {
+      final list = await _repo.getSessions();
+      if (!mounted) return;
+      setState(() => _sessions = list);
+    } on SunvineApiException catch (err) {
+      if (!mounted) return;
+      setState(() => _errorText = err.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _stop(String sessionId) async {
+    try {
+      await _repo.stopSession(sessionId);
+      await _load();
+    } on SunvineApiException catch (err) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(err.message)));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Charging Sessions')),
+      appBar: AppBar(
+        title: const Text('Charging Sessions'),
+        actions: [
+          IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
+        ],
+      ),
       body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: SunvineColors.warmCream,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Icon(
-                    Icons.ev_station_rounded,
-                    color: SunvineColors.navy,
-                    size: 36,
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _errorText != null
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    _errorText!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.redAccent),
                   ),
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'No charging sessions yet',
-                  style: TextStyle(
-                    color: SunvineColors.navy,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+              )
+            : _sessions.isEmpty
+            ? const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                    'No charging sessions yet. Scan a Sunvine charger QR to start.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: SunvineColors.textSecondary,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Your active charges, completed kWh logs, and billing receipts will appear here.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: SunvineColors.textSecondary,
-                    fontSize: 14,
-                    height: 1.45,
-                  ),
+              )
+            : RefreshIndicator(
+                onRefresh: _load,
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _sessions.length,
+                  itemBuilder: (context, index) {
+                    final s = _sessions[index];
+                    final startWh = s.startWh ?? 0;
+                    final endWh = s.stopWh ?? s.lastWh ?? startWh;
+                    final kwh = ((endWh - startWh) / 1000).clamp(0, 9999);
+                    return InkWell(
+                      onTap: () => Navigator.of(context)
+                          .push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  LiveSessionScreen(sessionId: s.id),
+                            ),
+                          )
+                          .then((_) => _load()),
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: s.isActiveLike
+                              ? SunvineColors.warmCream
+                              : SunvineColors.subtle,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: SunvineColors.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  s.status,
+                                  style: const TextStyle(
+                                    color: SunvineColors.navy,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const Spacer(),
+                                if (s.finalTotalPaise != null)
+                                  Text(
+                                    '₹${(s.finalTotalPaise! / 100).toStringAsFixed(2)}',
+                                    style: const TextStyle(
+                                      color: SunvineColors.navy,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Energy: ${kwh.toStringAsFixed(2)} kWh${s.stopReason != null ? ' • ${s.stopReason}' : ''}',
+                              style: const TextStyle(
+                                color: SunvineColors.textSecondary,
+                                fontSize: 13,
+                              ),
+                            ),
+                            if (s.status == 'ACTIVE') ...[
+                              const SizedBox(height: 10),
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: SunvineColors.navy,
+                                    foregroundColor: Colors.white,
+                                  ),
+                                  onPressed: () => _stop(s.id),
+                                  child: const Text('Stop Charging'),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              ],
-            ),
-          ),
-        ),
+              ),
       ),
     );
   }

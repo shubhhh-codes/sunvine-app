@@ -3,7 +3,6 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:latlong2/latlong.dart' as latlong;
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../app/theme/app_tokens.dart';
 import '../../data/location_service.dart';
 import '../../data/prototype_stations.dart';
 import '../../data/route_service.dart';
@@ -12,6 +11,7 @@ import '../widgets/map_canvas.dart';
 import '../widgets/map_home_overlays.dart';
 import '../widgets/map_right_fabs.dart';
 import '../widgets/nearby_stations_list.dart';
+import '../widgets/station_carousel_overlay.dart';
 import 'station_detail_screen.dart';
 
 class MapHomeScreen extends StatefulWidget {
@@ -23,16 +23,12 @@ class MapHomeScreen extends StatefulWidget {
 
 class _MapHomeScreenState extends State<MapHomeScreen>
     with TickerProviderStateMixin {
-  final PageController _carouselController = PageController(
-    viewportFraction: 0.88,
-  );
   final LocationService _locationService = const LocationService();
   final NavigationSessionController _nav = NavigationSessionController();
   final osm.MapController _osmController = osm.MapController();
   GoogleMapController? _mapController;
   LatLng? _userLocation;
   bool _hasLocationPermission = false;
-  bool _isResolvingLocation = true;
   String _selectedVehicle = '2-Wheeler';
   bool _onlyAvailable = true;
   bool _onlyFast = false;
@@ -57,7 +53,6 @@ class _MapHomeScreenState extends State<MapHomeScreen>
       setState(() {
         _userLocation = lastKnown;
         _hasLocationPermission = true;
-        _isResolvingLocation = false;
       });
     }
     try {
@@ -66,14 +61,12 @@ class _MapHomeScreenState extends State<MapHomeScreen>
       setState(() {
         _userLocation = location;
         _hasLocationPermission = true;
-        _isResolvingLocation = false;
       });
       await _mapController?.animateCamera(
         CameraUpdate.newLatLngZoom(location, 14.4),
       );
     } on LocationAccessException catch (error) {
       if (!mounted) return;
-      setState(() => _isResolvingLocation = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(error.message),
@@ -90,7 +83,6 @@ class _MapHomeScreenState extends State<MapHomeScreen>
   void dispose() {
     _nav.removeListener(_onNavChanged);
     _nav.dispose();
-    _carouselController.dispose();
     _osmController.dispose();
     _mapController?.dispose();
     super.dispose();
@@ -189,10 +181,6 @@ class _MapHomeScreenState extends State<MapHomeScreen>
               onOpenStation: _openStation,
               onNavigateStation: _startNavigation,
             )
-          else if (_isResolvingLocation && _userLocation == null)
-            const Center(
-              child: CircularProgressIndicator(color: SunvineColors.navy),
-            )
           else
             PrototypeMapCanvas(
               stations: _nav.isNavigating && _nav.activeStation != null
@@ -215,17 +203,7 @@ class _MapHomeScreenState extends State<MapHomeScreen>
                   );
                 }
               },
-              onSelectStation: (s) {
-                _focusStation(s);
-                final idx = filtered.indexOf(s);
-                if (idx >= 0 && _carouselController.hasClients) {
-                  _carouselController.animateToPage(
-                    idx,
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeOut,
-                  );
-                }
-              },
+              onSelectStation: (s) => _focusStation(s),
             ),
           if (_nav.isLoadingRoute) const RouteLoadingOverlay(),
           if (_nav.isNavigating)
@@ -273,7 +251,7 @@ class _MapHomeScreenState extends State<MapHomeScreen>
               bottom: 12,
               child: StationCarouselOverlay(
                 stations: filtered,
-                controller: _carouselController,
+                selectedStationId: _selectedStationId,
                 cardHeight: cardHeight,
                 onPageChanged: (i) => _focusStation(filtered[i]),
                 onOpenStation: _openStation,

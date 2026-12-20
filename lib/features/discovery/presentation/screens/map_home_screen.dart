@@ -45,7 +45,10 @@ class _MapHomeScreenState extends State<MapHomeScreen>
     super.initState();
     _nav.addListener(_onNavChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _loadLiveLocation();
+      if (mounted) {
+        MapDiscoveryScope.of(context).loadRemoteStations();
+        _loadLiveLocation();
+      }
     });
   }
 

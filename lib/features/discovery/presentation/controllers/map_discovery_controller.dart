@@ -1,12 +1,17 @@
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/network/sunvine_api_client.dart';
 import '../../data/prototype_stations.dart';
+import '../../data/stations_repository.dart';
 
 /// Lifted discovery and map state preserved across fold, unfold, and rotation.
 class MapDiscoveryController extends ChangeNotifier {
   final GlobalKey mapWidgetKey = GlobalKey(debugLabel: 'sunvine_map_widget');
 
+  List<PrototypeStation> _stations = List<PrototypeStation>.from(
+    prototypeStations,
+  );
   String _selectedVehicle = '2-Wheeler';
   bool _onlyAvailable = false;
   bool _onlyFast = false;
@@ -31,19 +36,34 @@ class MapDiscoveryController extends ChangeNotifier {
   double get cameraZoom => _cameraZoom;
   bool get locationTimedOut => _locationTimedOut;
 
-  int get availableCount => prototypeStations.where((s) => s.available).length;
+  int get availableCount => _stations.where((s) => s.available).length;
   int get fastCount =>
-      prototypeStations.where((s) => s.connectors.contains('DC')).length;
-  int get sunvineCount =>
-      prototypeStations.where((s) => s.isSunvineOwned).length;
+      _stations.where((s) => s.connectors.contains('DC')).length;
+  int get sunvineCount => _stations.where((s) => s.isSunvineOwned).length;
 
   List<PrototypeStation> get filteredStations {
-    return prototypeStations.where((s) {
+    return _stations.where((s) {
       if (_onlyAvailable && !s.available) return false;
       if (_onlyFast && !s.connectors.contains('DC')) return false;
       if (_onlySunvineOwned && !s.isSunvineOwned) return false;
       return true;
     }).toList();
+  }
+
+  Future<void> loadRemoteStations() async {
+    try {
+      final remote = await StationsRepository().fetchStations(
+        lat: _userLocation?.latitude,
+        lng: _userLocation?.longitude,
+      );
+      if (remote.isEmpty) return;
+      _stations = [...remote, ...prototypeStations];
+      _selectedStationId = _stations.first.id;
+      _ensureValidSelection();
+      notifyListeners();
+    } on SunvineApiException {
+      // Retain local discovery list when backend is unreachable.
+    }
   }
 
   void setVehicle(String vehicle) {

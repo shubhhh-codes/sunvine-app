@@ -64,6 +64,24 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
   }
 
   Future<void> _stopCharging() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Stop Charging?'),
+        content: const Text('Are you sure you want to stop this session?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep Charging'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Stop'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _stopping = true);
     try {
       await _repo.stopSession(widget.sessionId);

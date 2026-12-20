@@ -20,6 +20,10 @@ class AuthSessionStore {
     return _storage.read(key: _tokenKey);
   }
 
+  Future<String?> readPhone() async {
+    return _storage.read(key: _phoneKey);
+  }
+
   Future<void> markLoggedIn(String phoneNumber, {String? token}) async {
     await _storage.write(key: _loggedInKey, value: 'true');
     if (phoneNumber.isNotEmpty) {

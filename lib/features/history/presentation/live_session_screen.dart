@@ -139,7 +139,7 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: SunvineColors.warmCream,
+                        color: SunvinePalette.of(context).vehicleChipBg,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Column(
@@ -147,8 +147,8 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
                         children: [
                           Text(
                             r.status,
-                            style: const TextStyle(
-                              color: SunvineColors.navy,
+                            style: TextStyle(
+                              color: SunvinePalette.of(context).textPrimary,
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
                             ),
@@ -162,15 +162,15 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
                                           'INSUFFICIENT_FUNDS_AUTO_STOP' ||
                                       r.status == 'PROVISIONAL_REVIEW'
                                   ? Colors.deepOrange
-                                  : SunvineColors.textBody,
+                                  : SunvinePalette.of(context).textPrimary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 10),
                           Text(
                             '${r.stationName} • ${r.ocppIdentity} (${r.connectorType}, ${r.maxKw}kW)',
-                            style: const TextStyle(
-                              color: SunvineColors.textSecondary,
+                            style: TextStyle(
+                              color: SunvinePalette.of(context).textSecondary,
                               fontSize: 13,
                             ),
                           ),
@@ -196,8 +196,8 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
                       r.status == 'COMPLETED'
                           ? 'GST Tax Receipt'
                           : 'Running Estimate',
-                      style: const TextStyle(
-                        color: SunvineColors.navy,
+                      style: TextStyle(
+                        color: SunvinePalette.of(context).textPrimary,
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
                       ),
@@ -232,8 +232,10 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
                         height: 48,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: SunvineColors.navy,
-                            foregroundColor: Colors.white,
+                            backgroundColor: SunvinePalette.of(context)
+                                .chipSelectedBg,
+                            foregroundColor: SunvinePalette.of(context)
+                                .chipSelectedFg,
                           ),
                           onPressed: _stopping ? null : _stopCharging,
                           child: Text(
@@ -263,7 +265,7 @@ class _MetricRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = TextStyle(
-      color: SunvineColors.navy,
+      color: SunvinePalette.of(context).textPrimary,
       fontSize: bold ? 16 : 14,
       fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
     );

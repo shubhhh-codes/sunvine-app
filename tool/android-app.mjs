@@ -194,9 +194,12 @@ async function main() {
   if (action === 'dev') {
     const defineArgs = dartDefineArgs(projectRoot, requireFile);
     const device = await selectDevice();
+    spawnSync(adbExecutable(), ['-s', device, 'reverse', 'tcp:3000', 'tcp:3000'], {
+      stdio: 'ignore',
+    });
     await runFilteredStream(
       flutterExecutable(),
-      ['run', '-d', device, ...defineArgs],
+      ['run', '-d', device, '--device-user', '0', ...defineArgs],
       { cwd: projectRoot, windows, quoteForCmd, passStdin: true, raw: rawLogs },
     );
     return;
@@ -241,7 +244,7 @@ async function main() {
     if (useDebug) args.splice(args.indexOf('--debug'), 1);
     const apk = useDebug ? debugApkPath : signedApkPath(projectRoot);
     requireFile(apk, useDebug ? 'Run npm run app:debug first.' : 'Run npm run app:sign first.');
-    run(adbExecutable(), ['-s', await selectDevice(), 'install', '-r', apk]);
+    run(adbExecutable(), ['-s', await selectDevice(), 'install', '--user', '0', '-r', apk]);
     return;
   }
 

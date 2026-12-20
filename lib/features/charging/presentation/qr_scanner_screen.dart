@@ -24,6 +24,20 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     super.dispose();
   }
 
+  Future<void> _openManualEntry() async {
+    if (_handled) return;
+    setState(() => _handled = true);
+    String? pickedCode;
+    await showQrManualEntrySheet(context, (code) {
+      pickedCode = code;
+    });
+    if (!mounted) return;
+    setState(() => _handled = false);
+    if (pickedCode != null && pickedCode!.isNotEmpty) {
+      await _onCodeCaptured(pickedCode!);
+    }
+  }
+
   Future<void> _onCodeCaptured(String rawCode) async {
     if (_handled) return;
     setState(() => _handled = true);
@@ -70,8 +84,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                     ),
                     const SizedBox(height: 14),
                     ElevatedButton(
-                      onPressed: () =>
-                          showQrManualEntrySheet(context, _onCodeCaptured),
+                      onPressed: _openManualEntry,
                       child: const Text('Enter Charger Code Manually'),
                     ),
                   ],
@@ -170,8 +183,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                         ),
                       ),
                     ),
-                    onPressed: () =>
-                        showQrManualEntrySheet(context, _onCodeCaptured),
+                    onPressed: _openManualEntry,
                     icon: const Icon(Icons.keyboard_rounded),
                     label: const Text(
                       'Enter Charger Code / Demo QR',

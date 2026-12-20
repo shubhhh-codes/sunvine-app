@@ -52,10 +52,10 @@ class _VehicleSheetState extends State<VehicleSheet> {
               ),
             ),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               'My Vehicles',
               style: TextStyle(
-                color: SunvineColors.navy,
+                color: SunvinePalette.of(context).textPrimary,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
@@ -66,6 +66,7 @@ class _VehicleSheetState extends State<VehicleSheet> {
               runSpacing: 12,
               children: _vehicles.map((item) {
                 final active = _selected == item.$1;
+                final p = SunvinePalette.of(context);
                 return InkWell(
                   onTap: () => setState(() => _selected = item.$1),
                   borderRadius: BorderRadius.circular(14),
@@ -73,25 +74,23 @@ class _VehicleSheetState extends State<VehicleSheet> {
                     width: 124,
                     padding: const EdgeInsets.symmetric(vertical: 18),
                     decoration: BoxDecoration(
-                      color: active
-                          ? SunvineColors.selectedGreenBg
-                          : SunvineColors.subtle,
+                      color: active ? p.selectedCardBg : p.surfaceMuted,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: active
                             ? SunvineColors.selectedGreenBorder
-                            : SunvineColors.border,
+                            : p.border,
                         width: 1.5,
                       ),
                     ),
                     child: Column(
                       children: [
-                        Icon(item.$2, size: 42, color: SunvineColors.navy),
+                        Icon(item.$2, size: 42, color: p.textPrimary),
                         const SizedBox(height: 10),
                         Text(
                           item.$1,
-                          style: const TextStyle(
-                            color: SunvineColors.navy,
+                          style: TextStyle(
+                            color: p.textPrimary,
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),

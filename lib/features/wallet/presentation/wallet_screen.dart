@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/network/sunvine_api_client.dart';
 import '../../../shared/widgets/sunvine_widgets.dart';
+import '../../auth/data/auth_session_store.dart';
 import '../../support/presentation/miles_membership_screen.dart';
+import '../data/razorpay_checkout_helper.dart';
 import '../data/wallet_repository.dart';
 import 'add_credits_sheet.dart';
+import 'wallet_ledger_list.dart';
 
 class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
@@ -16,6 +19,7 @@ class WalletScreen extends StatefulWidget {
 
 class _WalletScreenState extends State<WalletScreen> {
   final WalletRepository _walletRepo = WalletRepository();
+  late final RazorpayCheckoutHelper _checkout;
   WalletSummary? _summary;
   bool _loading = true;
   String? _errorText;
@@ -23,7 +27,44 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   void initState() {
     super.initState();
+    _checkout = RazorpayCheckoutHelper(
+      onSuccess: _verifyRazorpaySuccess,
+      onError: (msg) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg)));
+      },
+    );
     _loadWallet();
+  }
+
+  @override
+  void dispose() {
+    _checkout.dispose();
+    super.dispose();
+  }
+
+  Future<void> _verifyRazorpaySuccess(
+    String orderId,
+    String paymentId,
+    String signature,
+  ) async {
+    try {
+      await _walletRepo.verifyRazorpayTopup(
+        gatewayOrderId: orderId,
+        gatewayPaymentId: paymentId,
+        razorpaySignature: signature,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Wallet topped up successfully.')),
+      );
+      await _loadWallet();
+    } on SunvineApiException catch (err) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(err.message)));
+    }
   }
 
   Future<void> _loadWallet() async {
@@ -54,7 +95,17 @@ class _WalletScreenState extends State<WalletScreen> {
               (amountRupees * 100).round(),
             );
             if (!mounted) return;
-            if (order.provider == 'mock') {
+            if (order.provider == 'razorpay' &&
+                (order.keyId?.isNotEmpty ?? false)) {
+              final phone = await const AuthSessionStore().readPhone();
+              _checkout.open(
+                keyId: order.keyId!,
+                amountPaise: order.amountPaise,
+                orderId: order.gatewayOrderId,
+                contact: phone,
+              );
+              return;
+            } else if (order.provider == 'mock') {
               final confirm = await showDialog<bool>(
                 context: context,
                 builder: (dCtx) => AlertDialog(
@@ -204,68 +255,18 @@ class _WalletScreenState extends State<WalletScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      const Text(
+                      Text(
                         'Sunvine Wallet Activity',
                         style: TextStyle(
-                          color: SunvineColors.navy,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white
+                              : SunvineColors.navy,
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 16),
-                      if (_loading)
-                        const Center(child: CircularProgressIndicator())
-                      else if (txs.isEmpty)
-                        const Center(
-                          child: EmptyStateView(
-                            icon: Icons.account_balance_wallet_outlined,
-                            title: 'No payment history found',
-                            subtitle: 'Top up your wallet to view charging & credit transactions.',
-                          ),
-                        )
-                      else
-                        ...txs.map(
-                          (tx) => Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: SunvineColors.subtle,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: SunvineColors.border),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  tx.amountPaise >= 0
-                                      ? Icons.arrow_downward_rounded
-                                      : Icons.bolt_rounded,
-                                  color: tx.amountPaise >= 0
-                                      ? SunvineColors.success
-                                      : SunvineColors.navy,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    tx.entryType,
-                                    style: const TextStyle(
-                                      color: SunvineColors.navy,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  '${tx.amountPaise >= 0 ? '+' : ''}₹${(tx.amountPaise / 100).toStringAsFixed(2)}',
-                                  style: TextStyle(
-                                    color: tx.amountPaise >= 0
-                                        ? SunvineColors.success
-                                        : SunvineColors.navy,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                      WalletLedgerList(loading: _loading, transactions: txs),
                     ],
                   ),
                 ),

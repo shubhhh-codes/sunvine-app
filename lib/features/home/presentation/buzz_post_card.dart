@@ -32,6 +32,7 @@ class _BuzzPostCardState extends State<BuzzPostCard> {
 
   @override
   Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
     final post = widget.post;
     final totalLikes = post.likesCount + (widget.liked ? 1 : 0);
     final totalComments = post.comments.length + widget.extraComments;
@@ -39,10 +40,10 @@ class _BuzzPostCardState extends State<BuzzPostCard> {
     return Card(
       margin: const EdgeInsets.only(bottom: 18),
       elevation: 0,
-      color: SunvineColors.canvas,
+      color: p.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(SunvineRadii.card),
-        side: const BorderSide(color: SunvineColors.border),
+        side: BorderSide(color: p.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -68,8 +69,8 @@ class _BuzzPostCardState extends State<BuzzPostCard> {
                         child: Text(
                           post.author,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: SunvineColors.navy,
+                          style: TextStyle(
+                            color: p.textPrimary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -98,13 +99,13 @@ class _BuzzPostCardState extends State<BuzzPostCard> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: SunvineColors.warmCream,
+                    color: p.vehicleChipBg,
                     borderRadius: BorderRadius.circular(SunvineRadii.pill),
                   ),
                   child: Text(
                     post.tag,
-                    style: const TextStyle(
-                      color: SunvineColors.navy,
+                    style: TextStyle(
+                      color: p.textPrimary,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                     ),
@@ -177,15 +178,13 @@ class _BuzzPostCardState extends State<BuzzPostCard> {
                     widget.liked
                         ? Icons.favorite_rounded
                         : Icons.favorite_border_rounded,
-                    color: widget.liked
-                        ? SunvineColors.error
-                        : SunvineColors.navy,
+                    color: widget.liked ? SunvineColors.error : p.textPrimary,
                   ),
                 ),
                 Text(
                   '$totalLikes',
-                  style: const TextStyle(
-                    color: SunvineColors.navy,
+                  style: TextStyle(
+                    color: p.textPrimary,
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),
@@ -193,15 +192,15 @@ class _BuzzPostCardState extends State<BuzzPostCard> {
                 const SizedBox(width: 10),
                 IconButton(
                   onPressed: widget.onOpenComments,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.chat_bubble_outline_rounded,
-                    color: SunvineColors.navy,
+                    color: p.textPrimary,
                   ),
                 ),
                 Text(
                   '$totalComments',
-                  style: const TextStyle(
-                    color: SunvineColors.navy,
+                  style: TextStyle(
+                    color: p.textPrimary,
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),
@@ -210,9 +209,9 @@ class _BuzzPostCardState extends State<BuzzPostCard> {
                   onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Link copied: ${post.heroTitle}')),
                   ),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.send_rounded,
-                    color: SunvineColors.navy,
+                    color: p.textPrimary,
                     size: 20,
                   ),
                 ),
@@ -223,9 +222,7 @@ class _BuzzPostCardState extends State<BuzzPostCard> {
                     widget.saved
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,
-                    color: widget.saved
-                        ? SunvineColors.primaryDark
-                        : SunvineColors.navy,
+                    color: widget.saved ? SunvineColors.primary : p.textPrimary,
                   ),
                 ),
               ],
@@ -236,8 +233,8 @@ class _BuzzPostCardState extends State<BuzzPostCard> {
               overflow: _expanded
                   ? TextOverflow.visible
                   : TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: SunvineColors.textBody,
+              style: TextStyle(
+                color: p.textSecondary,
                 fontSize: 13,
                 height: 1.4,
               ),

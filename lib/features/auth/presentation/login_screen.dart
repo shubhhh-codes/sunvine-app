@@ -98,11 +98,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 36),
                       const SunvineWordmark(fontSize: 36),
                       const SizedBox(height: 18),
-                      const Text(
+                      Text(
                         'Electric vehicle charging station for everyone.\nDiscover. Charge. Pay.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: SunvineColors.navy,
+                          color: SunvinePalette.of(context).textPrimary,
                           fontSize: 15,
                           height: 1.45,
                           fontWeight: FontWeight.w500,
@@ -137,20 +137,20 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: SunvineColors.border,
+                            borderSide: BorderSide(
+                              color: SunvinePalette.of(context).border,
                             ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: SunvineColors.border,
+                            borderSide: BorderSide(
+                              color: SunvinePalette.of(context).border,
                             ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: SunvineColors.navy,
+                            borderSide: BorderSide(
+                              color: SunvinePalette.of(context).textPrimary,
                               width: 1.5,
                             ),
                           ),
@@ -193,61 +193,23 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? (_otpRequested ? _verifyOtp : _requestOtp)
                             : null,
                       ),
-                      const SizedBox(height: 40),
-                      const Row(
-                        children: [
-                          Expanded(child: Divider(color: SunvineColors.border)),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 14),
-                            child: Text(
-                              'OR',
-                              style: TextStyle(
-                                color: SunvineColors.textSecondary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Expanded(child: Divider(color: SunvineColors.border)),
-                        ],
-                      ),
-                      const SizedBox(height: 28),
-                      InkWell(
-                        onTap: _acceptedTerms && !_loading ? _requestOtp : null,
-                        borderRadius: BorderRadius.circular(30),
-                        child: Container(
-                          width: 56,
-                          height: 56,
-                          decoration: const BoxDecoration(
-                            color: SunvineColors.navy,
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: const Text(
-                            'G',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ),
                       const Spacer(),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Checkbox(
                             value: _acceptedTerms,
-                            activeColor: SunvineColors.navy,
+                            activeColor: SunvineColors.primary,
+                            checkColor: SunvineColors.navy,
                             onChanged: (v) =>
                                 setState(() => _acceptedTerms = v ?? false),
                           ),
-                          const Expanded(
+                          Expanded(
                             child: Text.rich(
                               TextSpan(
                                 text: 'By continuing, I accept the ',
                                 style: TextStyle(
-                                  color: SunvineColors.textPrimary,
+                                  color: SunvinePalette.of(context).textPrimary,
                                   fontSize: 13,
                                 ),
                                 children: [

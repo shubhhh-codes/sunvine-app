@@ -49,11 +49,13 @@ class TopupOrderResult {
     required this.gatewayOrderId,
     required this.amountPaise,
     required this.provider,
+    this.keyId,
   });
 
   final String gatewayOrderId;
   final int amountPaise;
   final String provider;
+  final String? keyId;
 }
 
 class WalletRepository {
@@ -84,7 +86,20 @@ class WalletRepository {
       gatewayOrderId: res['gatewayOrderId']?.toString() ?? '',
       amountPaise: (res['amountPaise'] as num?)?.toInt() ?? amountPaise,
       provider: res['provider']?.toString() ?? 'unknown',
+      keyId: res['keyId']?.toString(),
     );
+  }
+
+  Future<void> verifyRazorpayTopup({
+    required String gatewayOrderId,
+    required String gatewayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    await _api.postJson('/v1/wallet/topup/verify', {
+      'gatewayOrderId': gatewayOrderId,
+      'gatewayPaymentId': gatewayPaymentId,
+      'razorpaySignature': razorpaySignature,
+    });
   }
 
   Future<void> completeMockTopup(String gatewayOrderId) async {

@@ -247,6 +247,7 @@ class _QuickTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
     return Expanded(
       child: InkWell(
         onTap: onTap,
@@ -254,18 +255,18 @@ class _QuickTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 16),
           decoration: BoxDecoration(
-            color: SunvineColors.canvas,
+            color: p.surface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: SunvineColors.border),
+            border: Border.all(color: p.border),
           ),
           child: Column(
             children: [
-              Icon(icon, color: SunvineColors.navy),
+              Icon(icon, color: p.textPrimary),
               const SizedBox(height: 8),
               Text(
                 label,
-                style: const TextStyle(
-                  color: SunvineColors.navy,
+                style: TextStyle(
+                  color: p.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),

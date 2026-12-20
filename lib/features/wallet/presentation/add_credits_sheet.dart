@@ -25,6 +25,7 @@ class _AddCreditsSheetState extends State<AddCreditsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
     return Container(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -32,9 +33,9 @@ class _AddCreditsSheetState extends State<AddCreditsSheet> {
         20,
         MediaQuery.of(context).viewInsets.bottom + 16,
       ),
-      decoration: const BoxDecoration(
-        color: SunvineColors.canvas,
-        borderRadius: BorderRadius.vertical(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: const BorderRadius.vertical(
           top: Radius.circular(SunvineRadii.sheet),
         ),
       ),
@@ -44,33 +45,27 @@ class _AddCreditsSheetState extends State<AddCreditsSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Text(
                   'Credits ₹',
                   style: TextStyle(
-                    color: SunvineColors.navy,
+                    color: p.textPrimary,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                Spacer(),
+                const Spacer(),
                 Text(
                   '1 Credit = 1 INR',
-                  style: TextStyle(
-                    color: SunvineColors.textSecondary,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: p.textSecondary, fontSize: 13),
                 ),
               ],
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Adding to Sunvine wallet',
-              style: TextStyle(
-                color: SunvineColors.textSecondary,
-                fontSize: 13,
-              ),
+              style: TextStyle(color: p.textSecondary, fontSize: 13),
             ),
             const SizedBox(height: 18),
             TextField(

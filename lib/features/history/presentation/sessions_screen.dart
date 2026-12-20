@@ -113,10 +113,12 @@ class _SessionsScreenState extends State<SessionsScreen> {
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
                           color: s.isActiveLike
-                              ? SunvineColors.warmCream
-                              : SunvineColors.subtle,
+                              ? SunvinePalette.of(context).vehicleChipBg
+                              : SunvinePalette.of(context).surfaceMuted,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: SunvineColors.border),
+                          border: Border.all(
+                            color: SunvinePalette.of(context).border,
+                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -125,8 +127,9 @@ class _SessionsScreenState extends State<SessionsScreen> {
                               children: [
                                 Text(
                                   s.status,
-                                  style: const TextStyle(
-                                    color: SunvineColors.navy,
+                                  style: TextStyle(
+                                    color: SunvinePalette.of(context)
+                                        .textPrimary,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -134,8 +137,9 @@ class _SessionsScreenState extends State<SessionsScreen> {
                                 if (s.finalTotalPaise != null)
                                   Text(
                                     '₹${(s.finalTotalPaise! / 100).toStringAsFixed(2)}',
-                                    style: const TextStyle(
-                                      color: SunvineColors.navy,
+                                    style: TextStyle(
+                                      color: SunvinePalette.of(context)
+                                          .textPrimary,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -144,8 +148,8 @@ class _SessionsScreenState extends State<SessionsScreen> {
                             const SizedBox(height: 6),
                             Text(
                               'Energy: ${kwh.toStringAsFixed(2)} kWh${s.stopReason != null ? ' • ${s.stopReason}' : ''}',
-                              style: const TextStyle(
-                                color: SunvineColors.textSecondary,
+                              style: TextStyle(
+                                color: SunvinePalette.of(context).textSecondary,
                                 fontSize: 13,
                               ),
                             ),
@@ -155,8 +159,10 @@ class _SessionsScreenState extends State<SessionsScreen> {
                                 width: double.infinity,
                                 child: ElevatedButton(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: SunvineColors.navy,
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: SunvinePalette.of(context)
+                                        .chipSelectedBg,
+                                    foregroundColor: SunvinePalette.of(context)
+                                        .chipSelectedFg,
                                   ),
                                   onPressed: () => _stop(s.id),
                                   child: const Text('Stop Charging'),

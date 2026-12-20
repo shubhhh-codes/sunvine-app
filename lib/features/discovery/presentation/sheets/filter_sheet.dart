@@ -70,12 +70,12 @@ class _FilterSheetState extends State<FilterSheet> {
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.arrow_back_rounded),
                 ),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Filters',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: SunvineColors.navy,
+                      color: SunvinePalette.of(context).textPrimary,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                     ),
@@ -102,17 +102,16 @@ class _FilterSheetState extends State<FilterSheet> {
                 SizedBox(
                   width: 136,
                   child: Container(
-                    color: SunvineColors.subtle,
+                    color: SunvinePalette.of(context).surfaceMuted,
                     child: ListView.builder(
                       itemCount: _categories.length,
                       itemBuilder: (context, i) {
                         final active = i == _selectedCategory;
+                        final p = SunvinePalette.of(context);
                         return InkWell(
                           onTap: () => setState(() => _selectedCategory = i),
                           child: Container(
-                            color: active
-                                ? SunvineColors.canvas
-                                : SunvineColors.subtle,
+                            color: active ? p.surface : p.surfaceMuted,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 16,
@@ -120,7 +119,7 @@ class _FilterSheetState extends State<FilterSheet> {
                             child: Text(
                               _categories[i],
                               style: TextStyle(
-                                color: SunvineColors.navy,
+                                color: p.textPrimary,
                                 fontSize: 13,
                                 fontWeight: active
                                     ? FontWeight.w700

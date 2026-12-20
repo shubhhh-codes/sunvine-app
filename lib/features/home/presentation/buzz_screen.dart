@@ -128,7 +128,7 @@ class _BuzzScreenState extends State<BuzzScreen> {
                                     bottom: BorderSide(
                                       color: _tagIndex == i
                                           ? SunvineColors.primary
-                                          : SunvineColors.border,
+                                          : SunvinePalette.of(context).border,
                                       width: _tagIndex == i ? 2.5 : 1,
                                     ),
                                   ),
@@ -138,8 +138,9 @@ class _BuzzScreenState extends State<BuzzScreen> {
                                   label,
                                   style: TextStyle(
                                     color: _tagIndex == i
-                                        ? SunvineColors.navy
-                                        : SunvineColors.textSecondary,
+                                        ? SunvinePalette.of(context).textPrimary
+                                        : SunvinePalette.of(context)
+                                              .textSecondary,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -159,17 +160,17 @@ class _BuzzScreenState extends State<BuzzScreen> {
                               prefixIcon: const Icon(Icons.search_rounded),
                               isDense: true,
                               filled: true,
-                              fillColor: SunvineColors.canvas,
+                              fillColor: SunvinePalette.of(context).surface,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(
-                                  color: SunvineColors.border,
+                                borderSide: BorderSide(
+                                  color: SunvinePalette.of(context).border,
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(
-                                  color: SunvineColors.border,
+                                borderSide: BorderSide(
+                                  color: SunvinePalette.of(context).border,
                                 ),
                               ),
                             ),
@@ -257,6 +258,7 @@ class _SectionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
     return Expanded(
       child: InkWell(
         onTap: onTap,
@@ -264,17 +266,15 @@ class _SectionTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: selected ? SunvineColors.navy : SunvineColors.canvas,
+            color: selected ? p.chipSelectedBg : p.surface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected ? SunvineColors.navy : SunvineColors.border,
-            ),
+            border: Border.all(color: selected ? p.chipSelectedBg : p.border),
           ),
           child: Column(
             children: [
               Icon(
                 icon,
-                color: selected ? SunvineColors.primary : SunvineColors.navy,
+                color: selected ? p.chipSelectedFg : p.textPrimary,
                 size: 20,
               ),
               const SizedBox(height: 6),
@@ -282,7 +282,7 @@ class _SectionTile extends StatelessWidget {
                 label,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: selected ? Colors.white : SunvineColors.navy,
+                  color: selected ? p.chipSelectedFg : p.textPrimary,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),

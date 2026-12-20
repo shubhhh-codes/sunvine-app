@@ -78,15 +78,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: SunvineColors.muted,
+                              color: SunvinePalette.of(context).surfaceMuted,
                               borderRadius: BorderRadius.circular(
                                 SunvineRadii.pill,
                               ),
                             ),
-                            child: const Text(
+                            child: Text(
                               'Skip',
                               style: TextStyle(
-                                color: SunvineColors.navy,
+                                color: SunvinePalette.of(context).textPrimary,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 13,
                               ),
@@ -111,8 +111,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           const SizedBox(height: 36),
                           Text(
                             slide.title,
-                            style: const TextStyle(
-                              color: SunvineColors.navy,
+                            style: TextStyle(
+                              color: SunvinePalette.of(context).textPrimary,
                               fontSize: 26,
                               fontWeight: FontWeight.w700,
                             ),
@@ -121,8 +121,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           Text(
                             slide.subtitle,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: SunvineColors.textSecondary,
+                            style: TextStyle(
+                              color: SunvinePalette.of(context).textSecondary,
                               fontSize: 15,
                               height: 1.45,
                             ),
@@ -144,7 +144,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       decoration: BoxDecoration(
                         color: active
                             ? SunvineColors.primary
-                            : SunvineColors.border,
+                            : SunvinePalette.of(context).border,
                         shape: BoxShape.circle,
                       ),
                     );

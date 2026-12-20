@@ -32,7 +32,7 @@ class TripsScreen extends StatelessWidget {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: SunvineColors.canvas,
+                          color: SunvinePalette.of(context).surface,
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: const [
                             BoxShadow(
@@ -42,10 +42,10 @@ class TripsScreen extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: const Text(
+                        child: Text(
                           '2-Wheeler ▾',
                           style: TextStyle(
-                            color: SunvineColors.navy,
+                            color: SunvinePalette.of(context).textPrimary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -57,7 +57,7 @@ class TripsScreen extends StatelessWidget {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: SunvineColors.canvas,
+                          color: SunvinePalette.of(context).surface,
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: const [
                             BoxShadow(
@@ -67,9 +67,11 @@ class TripsScreen extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: const Text(
+                        child: Text(
                           'Detour - 5km',
-                          style: TextStyle(color: SunvineColors.textSecondary),
+                          style: TextStyle(
+                            color: SunvinePalette.of(context).textSecondary,
+                          ),
                         ),
                       ),
                     ],
@@ -81,12 +83,12 @@ class TripsScreen extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-            decoration: const BoxDecoration(
-              color: SunvineColors.canvas,
-              borderRadius: BorderRadius.vertical(
+            decoration: BoxDecoration(
+              color: SunvinePalette.of(context).surface,
+              borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(SunvineRadii.sheet),
               ),
-              boxShadow: [
+              boxShadow: const [
                 BoxShadow(
                   color: Color(0x18000712),
                   blurRadius: 12,
@@ -97,19 +99,19 @@ class TripsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Plan your next trip',
                   style: TextStyle(
-                    color: SunvineColors.navy,
+                    color: SunvinePalette.of(context).textPrimary,
                     fontSize: 19,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Tackle range anxiety with hassle-free charging stops.',
                   style: TextStyle(
-                    color: SunvineColors.textSecondary,
+                    color: SunvinePalette.of(context).textSecondary,
                     fontSize: 13,
                   ),
                 ),
@@ -118,7 +120,7 @@ class TripsScreen extends StatelessWidget {
                   decoration: InputDecoration(
                     hintText: 'Current Location',
                     filled: true,
-                    fillColor: SunvineColors.subtle,
+                    fillColor: SunvinePalette.of(context).surfaceMuted,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
@@ -130,7 +132,7 @@ class TripsScreen extends StatelessWidget {
                   decoration: InputDecoration(
                     hintText: 'Enter Destination',
                     filled: true,
-                    fillColor: SunvineColors.subtle,
+                    fillColor: SunvinePalette.of(context).surfaceMuted,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,

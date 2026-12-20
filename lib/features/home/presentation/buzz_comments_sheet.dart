@@ -29,8 +29,8 @@ void showBuzzCommentsSheet({
             children: [
               Text(
                 'Comments (${allComments.length})',
-                style: const TextStyle(
-                  color: SunvineColors.navy,
+                style: TextStyle(
+                  color: SunvinePalette.of(ctx).textPrimary,
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
                 ),
@@ -43,13 +43,13 @@ void showBuzzCommentsSheet({
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: SunvineColors.muted,
+                      color: SunvinePalette.of(ctx).surfaceMuted,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       comment,
-                      style: const TextStyle(
-                        color: SunvineColors.textBody,
+                      style: TextStyle(
+                        color: SunvinePalette.of(ctx).textPrimary,
                         fontSize: 13,
                       ),
                     ),
@@ -64,7 +64,7 @@ void showBuzzCommentsSheet({
                         hintText: 'Add a demo comment...',
                         isDense: true,
                         filled: true,
-                        fillColor: SunvineColors.subtle,
+                        fillColor: SunvinePalette.of(ctx).surfaceMuted,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide.none,
@@ -75,8 +75,8 @@ void showBuzzCommentsSheet({
                   const SizedBox(width: 8),
                   IconButton.filled(
                     style: IconButton.styleFrom(
-                      backgroundColor: SunvineColors.navy,
-                      foregroundColor: SunvineColors.primary,
+                      backgroundColor: SunvinePalette.of(ctx).chipSelectedBg,
+                      foregroundColor: SunvinePalette.of(ctx).chipSelectedFg,
                     ),
                     onPressed: () {
                       final text = controller.text.trim();

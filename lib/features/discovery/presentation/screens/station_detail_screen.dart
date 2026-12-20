@@ -184,8 +184,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               Expanded(
                 child: Text(
                   widget.station.name,
-                  style: const TextStyle(
-                    color: SunvineColors.navy,
+                  style: TextStyle(
+                    color: SunvinePalette.of(context).textPrimary,
                     fontSize: 19,
                     fontWeight: FontWeight.w700,
                   ),
@@ -219,8 +219,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                   children: [
                     Text(
                       widget.station.address,
-                      style: const TextStyle(
-                        color: SunvineColors.textSecondary,
+                      style: TextStyle(
+                        color: SunvinePalette.of(context).textSecondary,
                         fontSize: 14,
                       ),
                     ),
@@ -265,7 +265,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                   bottom: BorderSide(
                     color: active
                         ? SunvineColors.primary
-                        : SunvineColors.border,
+                        : SunvinePalette.of(context).border,
                     width: active ? 2.5 : 1,
                   ),
                 ),
@@ -274,7 +274,9 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               child: Text(
                 tabs[i],
                 style: TextStyle(
-                  color: active ? SunvineColors.primary : SunvineColors.navy,
+                  color: active
+                      ? SunvineColors.primary
+                      : SunvinePalette.of(context).textPrimary,
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                 ),

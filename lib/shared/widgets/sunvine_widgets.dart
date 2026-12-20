@@ -5,17 +5,14 @@ import '../../app/theme/app_tokens.dart';
 export 'sunvine_sheet.dart';
 
 class SunvineWordmark extends StatelessWidget {
-  const SunvineWordmark({
-    this.color = SunvineColors.navy,
-    this.fontSize = 32,
-    super.key,
-  });
+  const SunvineWordmark({this.color, this.fontSize = 32, super.key});
 
-  final Color color;
+  final Color? color;
   final double fontSize;
 
   @override
   Widget build(BuildContext context) {
+    final resolvedColor = color ?? SunvinePalette.of(context).textPrimary;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -24,7 +21,7 @@ class SunvineWordmark extends StatelessWidget {
         Text(
           'sunvine',
           style: TextStyle(
-            color: color,
+            color: resolvedColor,
             fontSize: fontSize,
             fontWeight: FontWeight.w800,
             letterSpacing: -1.0,
@@ -196,6 +193,7 @@ class EmptyStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -204,17 +202,17 @@ class EmptyStateView extends StatelessWidget {
           Container(
             width: 112,
             height: 112,
-            decoration: const BoxDecoration(
-              color: SunvineColors.muted,
+            decoration: BoxDecoration(
+              color: p.surfaceMuted,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 52, color: SunvineColors.navy),
+            child: Icon(icon, size: 52, color: p.textPrimary),
           ),
           const SizedBox(height: 20),
           Text(
             title,
-            style: const TextStyle(
-              color: SunvineColors.navy,
+            style: TextStyle(
+              color: p.textPrimary,
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
@@ -223,11 +221,7 @@ class EmptyStateView extends StatelessWidget {
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: SunvineColors.textSecondary,
-              fontSize: 14,
-              height: 1.4,
-            ),
+            style: TextStyle(color: p.textSecondary, fontSize: 14, height: 1.4),
           ),
           if (ctaLabel != null && onCtaPressed != null) ...[
             const SizedBox(height: 28),

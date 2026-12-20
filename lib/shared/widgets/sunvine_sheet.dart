@@ -41,9 +41,9 @@ Future<T?> showSunvineSheet<T>({
             ? builder(ctx)
             : Container(
                 width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: SunvineColors.canvas,
-                  borderRadius: BorderRadius.vertical(
+                decoration: BoxDecoration(
+                  color: SunvinePalette.of(ctx).surface,
+                  borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(SunvineRadii.sheet),
                   ),
                 ),

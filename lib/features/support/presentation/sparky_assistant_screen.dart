@@ -25,15 +25,15 @@ class SparkyAssistantScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            const Text.rich(
+            Text.rich(
               TextSpan(
                 text: "Hi Shubh, I'm ",
                 style: TextStyle(
-                  color: SunvineColors.navy,
+                  color: SunvinePalette.of(context).textPrimary,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                 ),
-                children: [
+                children: const [
                   TextSpan(
                     text: 'Sparky',
                     style: TextStyle(color: SunvineColors.electricBlue),
@@ -42,9 +42,9 @@ class SparkyAssistantScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Your EV charging assistant.',
-              style: TextStyle(color: SunvineColors.textSecondary),
+              style: TextStyle(color: SunvinePalette.of(context).textSecondary),
             ),
             const SizedBox(height: 24),
             Expanded(
@@ -67,7 +67,7 @@ class SparkyAssistantScreen extends StatelessWidget {
                 decoration: InputDecoration(
                   hintText: 'Ask Sparky anything...',
                   filled: true,
-                  fillColor: SunvineColors.muted,
+                  fillColor: SunvinePalette.of(context).surfaceMuted,
                   suffixIcon: const Icon(Icons.arrow_upward_rounded),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(SunvineRadii.pill),
@@ -91,12 +91,13 @@ class _TopicCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: SunvineColors.canvas,
+        color: p.surface,
         borderRadius: BorderRadius.circular(SunvineRadii.card),
-        border: Border.all(color: SunvineColors.border),
+        border: Border.all(color: p.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,10 +106,7 @@ class _TopicCard extends StatelessWidget {
           const Spacer(),
           Text(
             title,
-            style: const TextStyle(
-              color: SunvineColors.navy,
-              fontWeight: FontWeight.w700,
-            ),
+            style: TextStyle(color: p.textPrimary, fontWeight: FontWeight.w700),
           ),
         ],
       ),

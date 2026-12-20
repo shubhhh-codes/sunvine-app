@@ -83,11 +83,11 @@ class NearbyStationsListView extends StatelessWidget {
                       onPressed: onBack,
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Nearby Stations',
                         style: TextStyle(
-                          color: SunvineColors.navy,
+                          color: SunvinePalette.of(context).textPrimary,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                         ),
@@ -183,10 +183,11 @@ class MyLocationFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
     return MapActionButton(
       icon: Icons.my_location_rounded,
-      background: SunvineColors.canvas,
-      foreground: SunvineColors.navy,
+      background: p.surface,
+      foreground: p.textPrimary,
       tooltip: 'My location',
       onTap: onTap,
     );

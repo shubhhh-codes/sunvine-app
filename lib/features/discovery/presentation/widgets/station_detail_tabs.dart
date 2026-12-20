@@ -11,6 +11,7 @@ class StationChargerTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -19,9 +20,9 @@ class StationChargerTab extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 14),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: SunvineColors.canvas,
+              color: p.surface,
               borderRadius: BorderRadius.circular(SunvineRadii.card),
-              border: Border.all(color: SunvineColors.border),
+              border: Border.all(color: p.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -31,8 +32,8 @@ class StationChargerTab extends StatelessWidget {
                     Expanded(
                       child: Text(
                         charger.name,
-                        style: const TextStyle(
-                          color: SunvineColors.navy,
+                        style: TextStyle(
+                          color: p.textPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ),
@@ -40,8 +41,8 @@ class StationChargerTab extends StatelessWidget {
                     ),
                     Text(
                       charger.pricePerKwh,
-                      style: const TextStyle(
-                        color: SunvineColors.navy,
+                      style: TextStyle(
+                        color: p.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
@@ -57,10 +58,7 @@ class StationChargerTab extends StatelessWidget {
                     const Spacer(),
                     Text(
                       'Last used: ${charger.lastUsed}',
-                      style: const TextStyle(
-                        color: SunvineColors.textSecondary,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: p.textSecondary, fontSize: 12),
                     ),
                   ],
                 ),
@@ -68,23 +66,23 @@ class StationChargerTab extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: SunvineColors.muted,
+                    color: p.surfaceMuted,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     children: [
                       Column(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.power_rounded,
                             size: 28,
-                            color: SunvineColors.navy,
+                            color: p.textPrimary,
                           ),
                           const SizedBox(height: 2),
                           Text(
                             charger.connectorType,
-                            style: const TextStyle(
-                              color: SunvineColors.textSecondary,
+                            style: TextStyle(
+                              color: p.textSecondary,
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),
@@ -95,10 +93,10 @@ class StationChargerTab extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Connector Gun 1',
                             style: TextStyle(
-                              color: SunvineColors.navy,
+                              color: p.textPrimary,
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                             ),
@@ -141,16 +139,17 @@ class StationDetailsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
     const places = ['All', 'Restaurant', 'Mall', 'Cafe'];
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Location Details',
             style: TextStyle(
-              color: SunvineColors.navy,
+              color: p.textPrimary,
               fontSize: 17,
               fontWeight: FontWeight.w700,
             ),
@@ -158,17 +157,13 @@ class StationDetailsTab extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             fullAddress,
-            style: const TextStyle(
-              color: SunvineColors.textSecondary,
-              fontSize: 14,
-              height: 1.4,
-            ),
+            style: TextStyle(color: p.textSecondary, fontSize: 14, height: 1.4),
           ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'Explore Nearby Places',
             style: TextStyle(
-              color: SunvineColors.navy,
+              color: p.textPrimary,
               fontSize: 17,
               fontWeight: FontWeight.w700,
             ),
@@ -226,22 +221,23 @@ class StationMiniPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: SunvineColors.subtle,
+        color: p.surfaceMuted,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: SunvineColors.border),
+        border: Border.all(color: p.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: SunvineColors.navy),
+          Icon(icon, size: 13, color: p.textPrimary),
           const SizedBox(width: 4),
           Text(
             label,
-            style: const TextStyle(
-              color: SunvineColors.navy,
+            style: TextStyle(
+              color: p.textPrimary,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -259,17 +255,18 @@ class _TagBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: SunvineColors.subtle,
+        color: p.surfaceMuted,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: SunvineColors.border),
+        border: Border.all(color: p.border),
       ),
       child: Text(
         label,
-        style: const TextStyle(
-          color: SunvineColors.navy,
+        style: TextStyle(
+          color: p.textPrimary,
           fontSize: 12,
           fontWeight: FontWeight.w700,
         ),

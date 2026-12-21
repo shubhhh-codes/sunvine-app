@@ -21,6 +21,7 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
   Timer? _pollTimer;
   bool _loading = true;
   bool _stopping = false;
+  bool _fetchingReceipt = false;
   String? _errorText;
 
   @override
@@ -43,6 +44,8 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
   }
 
   Future<void> _fetchReceipt() async {
+    if (_fetchingReceipt) return;
+    _fetchingReceipt = true;
     try {
       final data = await _repo.getSessionReceipt(widget.sessionId);
       if (!mounted) return;
@@ -60,30 +63,33 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
         _errorText = err.message;
         _loading = false;
       });
+    } finally {
+      _fetchingReceipt = false;
     }
   }
 
   Future<void> _stopCharging() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Stop Charging?'),
-        content: const Text('Are you sure you want to stop this session?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Keep Charging'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Stop'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    if (_stopping) return;
     setState(() => _stopping = true);
     try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Stop Charging?'),
+          content: const Text('Are you sure you want to stop this session?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Keep Charging'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Stop'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
       await _repo.stopSession(widget.sessionId);
       await _fetchReceipt();
     } on SunvineApiException catch (err) {

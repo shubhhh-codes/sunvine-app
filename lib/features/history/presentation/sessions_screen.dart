@@ -15,6 +15,8 @@ class SessionsScreen extends StatefulWidget {
 class _SessionsScreenState extends State<SessionsScreen> {
   final ChargingRepository _repo = ChargingRepository();
   List<ChargingSessionModel> _sessions = const [];
+  Future<void>? _inFlightLoad;
+  final Set<String> _stoppingIds = <String>{};
   bool _loading = true;
   String? _errorText;
 
@@ -24,11 +26,23 @@ class _SessionsScreenState extends State<SessionsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _errorText = null;
+  Future<void> _load() {
+    final existing = _inFlightLoad;
+    if (existing != null) return existing;
+    final future = _doLoad().whenComplete(() {
+      _inFlightLoad = null;
     });
+    _inFlightLoad = future;
+    return future;
+  }
+
+  Future<void> _doLoad() async {
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _errorText = null;
+      });
+    }
     try {
       final list = await _repo.getSessions();
       if (!mounted) return;
@@ -42,6 +56,8 @@ class _SessionsScreenState extends State<SessionsScreen> {
   }
 
   Future<void> _stop(String sessionId) async {
+    if (_stoppingIds.contains(sessionId)) return;
+    setState(() => _stoppingIds.add(sessionId));
     try {
       await _repo.stopSession(sessionId);
       await _load();
@@ -49,6 +65,10 @@ class _SessionsScreenState extends State<SessionsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(err.message)));
+    } finally {
+      if (mounted) {
+        setState(() => _stoppingIds.remove(sessionId));
+      }
     }
   }
 
@@ -164,8 +184,14 @@ class _SessionsScreenState extends State<SessionsScreen> {
                                     foregroundColor: SunvinePalette.of(context)
                                         .chipSelectedFg,
                                   ),
-                                  onPressed: () => _stop(s.id),
-                                  child: const Text('Stop Charging'),
+                                  onPressed: _stoppingIds.contains(s.id)
+                                      ? null
+                                      : () => _stop(s.id),
+                                  child: Text(
+                                    _stoppingIds.contains(s.id)
+                                        ? 'Stopping...'
+                                        : 'Stop Charging',
+                                  ),
                                 ),
                               ),
                             ],

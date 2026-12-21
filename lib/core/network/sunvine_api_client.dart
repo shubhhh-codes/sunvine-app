@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -23,6 +24,8 @@ class SunvineApiClient {
   SunvineApiClient({ApiConfig? config, AuthSessionStore? sessionStore})
     : _config = config ?? ApiConfig.fromEnvironment(),
       _sessionStore = sessionStore ?? const AuthSessionStore();
+
+  static const Duration _requestTimeout = Duration(seconds: 25);
 
   final ApiConfig _config;
   final AuthSessionStore _sessionStore;
@@ -60,8 +63,11 @@ class SunvineApiClient {
         req.write(jsonEncode(body));
       }
 
-      final res = await req.close();
-      final rawBody = await res.transform(utf8.decoder).join();
+      final res = await req.close().timeout(_requestTimeout);
+      final rawBody = await res
+          .transform(utf8.decoder)
+          .join()
+          .timeout(_requestTimeout);
       final decoded = rawBody.isEmpty
           ? <String, dynamic>{}
           : jsonDecode(rawBody) as Map<String, dynamic>;
@@ -83,6 +89,12 @@ class SunvineApiClient {
         code: 'HTTP_${res.statusCode}',
         statusCode: res.statusCode,
         message: 'Request failed with status ${res.statusCode}',
+      );
+    } on TimeoutException {
+      throw const SunvineApiException(
+        code: 'REQUEST_TIMEOUT',
+        statusCode: 0,
+        message: 'Request timed out. Please try again.',
       );
     } on SocketException catch (err) {
       throw SunvineApiException(

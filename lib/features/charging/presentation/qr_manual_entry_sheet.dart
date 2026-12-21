@@ -8,6 +8,14 @@ Future<void> showQrManualEntrySheet(
   ValueChanged<String> onSubmitCode,
 ) {
   final textController = TextEditingController();
+  var submitted = false;
+  void submit(BuildContext ctx, String code) {
+    if (submitted) return;
+    submitted = true;
+    Navigator.of(ctx).pop();
+    onSubmitCode(code);
+  }
+
   return showSunvineSheet<void>(
     context: context,
     builder: (ctx) {
@@ -56,17 +64,11 @@ Future<void> showQrManualEntrySheet(
               children: [
                 ActionChip(
                   label: const Text('Sim Gun 1: SUNVINE-SIM-001-C1'),
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    onSubmitCode('SUNVINE-SIM-001-C1');
-                  },
+                  onPressed: () => submit(ctx, 'SUNVINE-SIM-001-C1'),
                 ),
                 ActionChip(
                   label: const Text('Sim Gun 2: SUNVINE-SIM-001-C2'),
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    onSubmitCode('SUNVINE-SIM-001-C2');
-                  },
+                  onPressed: () => submit(ctx, 'SUNVINE-SIM-001-C2'),
                 ),
               ],
             ),
@@ -82,8 +84,7 @@ Future<void> showQrManualEntrySheet(
                 onPressed: () {
                   final val = textController.text.trim();
                   if (val.isEmpty) return;
-                  Navigator.of(ctx).pop();
-                  onSubmitCode(val);
+                  submit(ctx, val);
                 },
                 child: const Text('Continue'),
               ),

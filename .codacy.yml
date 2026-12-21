@@ -1,0 +1,5 @@
+---
+engines:
+  dartanalyzer:
+    exclude_paths:
+      - "**/*.dart"

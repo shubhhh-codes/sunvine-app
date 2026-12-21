@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/platform/sunvine_platform_bridge.dart';
+import '../../charging/presentation/qr_scanner_screen.dart';
 import '../../discovery/presentation/controllers/map_discovery_controller.dart';
 import '../../discovery/presentation/screens/map_home_screen.dart';
 import '../../history/presentation/sessions_screen.dart';
@@ -26,6 +28,30 @@ class _RootShellState extends State<RootShell> {
     BuzzScreen(),
     TripsScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _initDeepLinks();
+  }
+
+  Future<void> _initDeepLinks() async {
+    SunvinePlatformBridge.setDeepLinkListener(_openChargeCode);
+    final initialCode = await SunvinePlatformBridge.getInitialChargeCode();
+    if (initialCode != null && mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openChargeCode(initialCode);
+      });
+    }
+  }
+
+  void _openChargeCode(String code) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => QrScannerScreen(initialQrCode: code),
+      ),
+    );
+  }
 
   @override
   void dispose() {

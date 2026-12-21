@@ -32,12 +32,12 @@ class MilesBannerCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Upgrade to Sunvine MILES @₹249/mo',
+                    'Sunvine MILES Membership',
                     style: TextStyle(color: Color(0xFFE2E8F0), fontSize: 13),
                   ),
                   SizedBox(height: 3),
                   Text(
-                    'Get 10% off + 5% coins cashback',
+                    'Exclusive charging perks — Coming Soon',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 13,
@@ -54,7 +54,7 @@ class MilesBannerCard extends StatelessWidget {
                 border: Border.all(color: SunvineColors.milesGold),
               ),
               child: const Text(
-                'Buy Now',
+                'Coming Soon',
                 style: TextStyle(
                   color: SunvineColors.milesGoldLight,
                   fontSize: 12,
@@ -121,7 +121,7 @@ class MilesMembershipScreen extends StatelessWidget {
                   Text('Powering Every Mile you drive'),
                   SizedBox(height: 18),
                   Text(
-                    '₹249/MONTH',
+                    'LAUNCHING SOON',
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ],
@@ -139,7 +139,7 @@ class MilesMembershipScreen extends StatelessWidget {
               child: const Column(
                 children: [
                   Text(
-                    '15% savings on every charge',
+                    'Sunvine MILES is coming soon',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 16,
@@ -148,7 +148,7 @@ class MilesMembershipScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 6),
                   Text(
-                    'Get 10% off every charging session and earn 5% back in Coins.',
+                    'Membership plans and recurring charging discounts will open in an upcoming release.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Color(0xFF9CA3AF)),
                   ),
@@ -159,7 +159,7 @@ class MilesMembershipScreen extends StatelessWidget {
             SafeArea(
               top: false,
               child: PrimaryButton(
-                label: 'Add Credits to Buy MILES',
+                label: 'Back',
                 backgroundColor: SunvineColors.milesGold,
                 foregroundColor: SunvineColors.milesBg,
                 onPressed: () => Navigator.of(context).pop(),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/network/sunvine_api_client.dart';
 import '../../charging/data/charging_repository.dart';
+import 'live_session_widgets.dart';
 
 class LiveSessionScreen extends StatefulWidget {
   const LiveSessionScreen({required this.sessionId, super.key});
@@ -184,16 +185,16 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    _MetricRow(
+                    LiveSessionMetricRow(
                       label: 'Energy Consumed',
                       value: '${(r.consumedWh / 1000).toStringAsFixed(3)} kWh',
                     ),
-                    _MetricRow(
+                    LiveSessionMetricRow(
                       label: 'Tariff Rate',
                       value:
                           '₹${(r.ratePaisePerKwh / 100).toStringAsFixed(2)}/kWh',
                     ),
-                    _MetricRow(
+                    LiveSessionMetricRow(
                       label: 'Held Wallet Balance',
                       value: '₹${(r.heldPaise / 100).toStringAsFixed(2)}',
                     ),
@@ -210,23 +211,23 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
                     ),
                     const SizedBox(height: 8),
                     if (r.receiptNumber != null)
-                      _MetricRow(
+                      LiveSessionMetricRow(
                         label: 'Receipt No (SAC ${r.sacCode})',
                         value: r.receiptNumber!,
                       ),
-                    _MetricRow(
+                    LiveSessionMetricRow(
                       label: 'Energy Charges',
                       value: '₹${(r.energyPaise / 100).toStringAsFixed(2)}',
                     ),
-                    _MetricRow(
+                    LiveSessionMetricRow(
                       label: 'CGST (9%)',
                       value: '₹${(r.cgstPaise / 100).toStringAsFixed(2)}',
                     ),
-                    _MetricRow(
+                    LiveSessionMetricRow(
                       label: 'SGST (9%)',
                       value: '₹${(r.sgstPaise / 100).toStringAsFixed(2)}',
                     ),
-                    _MetricRow(
+                    LiveSessionMetricRow(
                       label: 'Total Amount',
                       value: '₹${(r.totalPaise / 100).toStringAsFixed(2)}',
                       bold: true,
@@ -248,40 +249,12 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
                             _stopping ? 'Stopping...' : 'Stop Charging',
                           ),
                         ),
-                      ),
+                      )
+                    else if (!r.isActiveLike)
+                      ReceiptActionButtons(receipt: r),
                   ],
                 ),
               ),
-      ),
-    );
-  }
-}
-
-class _MetricRow extends StatelessWidget {
-  const _MetricRow({
-    required this.label,
-    required this.value,
-    this.bold = false,
-  });
-
-  final String label;
-  final String value;
-  final bool bold;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = TextStyle(
-      color: SunvinePalette.of(context).textPrimary,
-      fontSize: bold ? 16 : 14,
-      fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: style)),
-          Text(value, style: style),
-        ],
       ),
     );
   }

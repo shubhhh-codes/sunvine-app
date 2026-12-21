@@ -1,10 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/network/sunvine_api_client.dart';
 import '../../../shared/widgets/sunvine_widgets.dart';
-import 'buzz_comments_sheet.dart';
-import 'buzz_demo_posts.dart';
-import 'buzz_post_card.dart';
+import '../data/buzz_repository.dart';
 
 class BuzzScreen extends StatefulWidget {
   const BuzzScreen({super.key});
@@ -14,281 +13,240 @@ class BuzzScreen extends StatefulWidget {
 }
 
 class _BuzzScreenState extends State<BuzzScreen> {
-  int _section = 0; // 0: Discover, 1: Saved, 2: Coming Soon
-  int _tagIndex = 0; // 0: All, 1: #Sunvine, 2: #Trips
-  bool _sortMostLiked = false;
-  String _query = '';
-  final Set<String> _likedIds = <String>{};
-  final Set<String> _savedIds = <String>{'bz-1'};
-  final Map<String, List<String>> _addedComments = <String, List<String>>{};
+  final BuzzRepository _repo = BuzzRepository();
+  List<BuzzPostModel> _posts = const [];
+  bool _loading = true;
+  String? _error;
+  int _tagIndex = 0;
+  bool _comingSoonOnly = false;
+  final Set<String> _savedIds = <String>{};
 
-  List<BuzzDemoPost> _filteredPosts() {
-    final list = buzzDemoPosts.where((post) {
-      if (_section == 1 && !_savedIds.contains(post.id)) return false;
-      if (_section == 2 && !post.isComingSoon) return false;
-      if (_tagIndex == 1 && post.tag != '#Sunvine') return false;
-      if (_tagIndex == 2 && post.tag != '#Trips') return false;
-      if (_query.isNotEmpty) {
-        final q = _query.toLowerCase();
-        final match =
-            post.heroTitle.toLowerCase().contains(q) ||
-            post.caption.toLowerCase().contains(q) ||
-            post.author.toLowerCase().contains(q);
-        if (!match) return false;
-      }
+  static const _tags = ['All', '#Sunvine', '#Trips', '#Offers'];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final posts = await _repo.getPosts();
+      if (!mounted) return;
+      setState(() => _posts = posts);
+    } on SunvineApiException catch (err) {
+      if (!mounted) return;
+      setState(() => _error = err.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  List<BuzzPostModel> _filtered() {
+    return _posts.where((p) {
+      if (_comingSoonOnly && !p.isComingSoon) return false;
+      if (_tagIndex > 0 && p.tag != _tags[_tagIndex]) return false;
       return true;
     }).toList();
-
-    if (_sortMostLiked) {
-      list.sort((a, b) => b.likesCount.compareTo(a.likesCount));
-    }
-    return list;
   }
 
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.of(context).padding.top;
-    final posts = _filteredPosts();
+    final p = SunvinePalette.of(context);
+    final filtered = _filtered();
 
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Container(
-              width: double.infinity,
-              color: SunvineColors.navy,
-              padding: EdgeInsets.fromLTRB(16, topPad + 16, 16, 22),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'SunvineBuzz',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'EV community updates, new hubs & route stories',
-                    style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: ResponsiveContent(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                child: Column(
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Container(
+                width: double.infinity,
+                color: SunvineColors.navy,
+                padding: EdgeInsets.fromLTRB(16, topPad + 16, 16, 20),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        _SectionTile(
-                          icon: Icons.explore_rounded,
-                          label: 'Discover',
-                          selected: _section == 0,
-                          onTap: () => setState(() => _section = 0),
-                        ),
-                        const SizedBox(width: 10),
-                        _SectionTile(
-                          icon: Icons.bookmark_rounded,
-                          label: 'Saved (${_savedIds.length})',
-                          selected: _section == 1,
-                          onTap: () => setState(() => _section = 1),
-                        ),
-                        const SizedBox(width: 10),
-                        _SectionTile(
-                          icon: Icons.schedule_rounded,
-                          label: 'Coming Soon',
-                          selected: _section == 2,
-                          onTap: () => setState(() => _section = 2),
-                        ),
-                      ],
+                    Text(
+                      'Sunvine Buzz',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        for (final (i, label) in [
-                          (0, 'All'),
-                          (1, '#Sunvine'),
-                          (2, '#Trips'),
-                        ])
-                          Expanded(
-                            child: InkWell(
-                              onTap: () => setState(() => _tagIndex = i),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    bottom: BorderSide(
-                                      color: _tagIndex == i
-                                          ? SunvineColors.primary
-                                          : SunvinePalette.of(context).border,
-                                      width: _tagIndex == i ? 2.5 : 1,
-                                    ),
-                                  ),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  label,
-                                  style: TextStyle(
-                                    color: _tagIndex == i
-                                        ? SunvinePalette.of(context).textPrimary
-                                        : SunvinePalette.of(context)
-                                              .textSecondary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            onChanged: (v) => setState(() => _query = v.trim()),
-                            decoration: InputDecoration(
-                              hintText: 'Search posts...',
-                              prefixIcon: const Icon(Icons.search_rounded),
-                              isDense: true,
-                              filled: true,
-                              fillColor: SunvinePalette.of(context).surface,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(
-                                  color: SunvinePalette.of(context).border,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(
-                                  color: SunvinePalette.of(context).border,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ActionChip(
-                          avatar: const Icon(Icons.sort_rounded, size: 16),
-                          label: Text(
-                            _sortMostLiked ? 'Most Liked' : 'Latest',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          onPressed: () =>
-                              setState(() => _sortMostLiked = !_sortMostLiked),
-                        ),
-                      ],
+                    SizedBox(height: 4),
+                    Text(
+                      'Official hub launches, offers & network updates',
+                      style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13),
                     ),
                   ],
                 ),
               ),
             ),
-          ),
-          if (posts.isEmpty)
-            const SliverFillRemaining(
-              hasScrollBody: false,
-              child: EmptyStateView(
-                icon: Icons.article_outlined,
-                title: 'No matching posts',
-                subtitle: 'Try clearing the filter or search query.',
-              ),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-              sliver: SliverList.builder(
-                itemCount: posts.length,
-                itemBuilder: (context, index) {
-                  final post = posts[index];
-                  return ResponsiveContent(
-                    child: BuzzPostCard(
-                      post: post,
-                      liked: _likedIds.contains(post.id),
-                      saved: _savedIds.contains(post.id),
-                      extraComments: _addedComments[post.id]?.length ?? 0,
-                      onToggleLike: () => setState(() {
-                        if (!_likedIds.add(post.id)) _likedIds.remove(post.id);
-                      }),
-                      onToggleSave: () => setState(() {
-                        if (!_savedIds.add(post.id)) _savedIds.remove(post.id);
-                      }),
-                      onOpenComments: () => showBuzzCommentsSheet(
-                        context: context,
-                        post: post,
-                        addedComments:
-                            _addedComments[post.id] ?? const <String>[],
-                        onAddComment: (comment) => setState(() {
-                          _addedComments
-                              .putIfAbsent(post.id, () => <String>[])
-                              .add(comment);
-                        }),
+            SliverToBoxAdapter(
+              child: ResponsiveContent(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (var i = 0; i < _tags.length; i++)
+                            ChoiceChip(
+                              label: Text(_tags[i]),
+                              selected: _tagIndex == i,
+                              onSelected: (_) => setState(() => _tagIndex = i),
+                            ),
+                          FilterChip(
+                            label: const Text('Coming Soon'),
+                            selected: _comingSoonOnly,
+                            onSelected: (v) =>
+                                setState(() => _comingSoonOnly = v),
+                          ),
+                        ],
                       ),
-                    ),
-                  );
-                },
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionTile extends StatelessWidget {
-  const _SectionTile({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = SunvinePalette.of(context);
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: selected ? p.chipSelectedBg : p.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: selected ? p.chipSelectedBg : p.border),
-          ),
-          child: Column(
-            children: [
-              Icon(
-                icon,
-                color: selected ? p.chipSelectedFg : p.textPrimary,
-                size: 20,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: selected ? p.chipSelectedFg : p.textPrimary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+            if (_loading)
+              const SliverFillRemaining(
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              SliverFillRemaining(
+                child: EmptyStateView(
+                  icon: Icons.cloud_off_rounded,
+                  title: 'Could not load updates',
+                  subtitle: _error!,
+                  ctaLabel: 'Retry',
+                  onCtaPressed: _load,
+                ),
+              )
+            else if (filtered.isEmpty)
+              const SliverFillRemaining(
+                child: EmptyStateView(
+                  icon: Icons.campaign_outlined,
+                  title: 'No updates yet',
+                  subtitle: 'New Sunvine hub launches and charging offers will appear here.',
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                sliver: SliverList.builder(
+                  itemCount: filtered.length,
+                  itemBuilder: (context, index) {
+                    final post = filtered[index];
+                    final saved = _savedIds.contains(post.id);
+                    return ResponsiveContent(
+                      child: Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        elevation: 0,
+                        color: p.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            SunvineRadii.card,
+                          ),
+                          side: BorderSide(color: p.border),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: p.surfaceMuted,
+                                      borderRadius: BorderRadius.circular(
+                                        SunvineRadii.pill,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      post.tag,
+                                      style: TextStyle(
+                                        color: p.textPrimary,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  if (post.isComingSoon) ...[
+                                    const SizedBox(width: 6),
+                                    const StatusBadge(
+                                      label: 'Coming Soon',
+                                      isSuccess: true,
+                                    ),
+                                  ],
+                                  const Spacer(),
+                                  Text(
+                                    post.timeAgoLabel,
+                                    style: TextStyle(
+                                      color: p.textSecondary,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(
+                                      saved
+                                          ? Icons.bookmark_rounded
+                                          : Icons.bookmark_outline_rounded,
+                                      size: 20,
+                                    ),
+                                    onPressed: () => setState(() {
+                                      if (saved) {
+                                        _savedIds.remove(post.id);
+                                      } else {
+                                        _savedIds.add(post.id);
+                                      }
+                                    }),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                post.title,
+                                style: TextStyle(
+                                  color: p.textPrimary,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                post.summary,
+                                style: TextStyle(
+                                  color: p.textSecondary,
+                                  fontSize: 13,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
         ),
       ),
     );

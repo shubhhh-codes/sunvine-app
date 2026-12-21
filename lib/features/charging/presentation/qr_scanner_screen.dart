@@ -5,7 +5,9 @@ import '../../../app/theme/app_tokens.dart';
 import 'qr_scanner_sheets.dart';
 
 class QrScannerScreen extends StatefulWidget {
-  const QrScannerScreen({super.key});
+  const QrScannerScreen({this.initialQrCode, super.key});
+
+  final String? initialQrCode;
 
   @override
   State<QrScannerScreen> createState() => _QrScannerScreenState();
@@ -17,6 +19,17 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   );
   bool _handled = false;
   bool _torchOn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialQrCode;
+    if (initial != null && initial.trim().isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onCodeCaptured(initial.trim());
+      });
+    }
+  }
 
   @override
   void dispose() {

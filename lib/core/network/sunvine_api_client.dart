@@ -41,6 +41,17 @@ class SunvineApiClient {
     return _request('POST', path, body: body);
   }
 
+  Future<Map<String, dynamic>> patchJson(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    return _request('PATCH', path, body: body);
+  }
+
+  Future<Map<String, dynamic>> deleteJson(String path) async {
+    return _request('DELETE', path);
+  }
+
   Future<Map<String, dynamic>> _request(
     String method,
     String path, {

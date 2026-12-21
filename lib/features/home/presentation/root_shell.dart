@@ -5,6 +5,8 @@ import '../../discovery/presentation/controllers/map_discovery_controller.dart';
 import '../../discovery/presentation/screens/map_home_screen.dart';
 import '../../history/presentation/sessions_screen.dart';
 import '../../wallet/presentation/wallet_screen.dart';
+import 'buzz_screen.dart';
+import 'trips_screen.dart';
 
 class RootShell extends StatefulWidget {
   const RootShell({super.key});
@@ -17,7 +19,13 @@ class _RootShellState extends State<RootShell> {
   final MapDiscoveryController _discoveryController = MapDiscoveryController();
   int _tabIndex = 0;
 
-  static const _screens = [MapHomeScreen(), WalletScreen(), SessionsScreen()];
+  static const _screens = [
+    MapHomeScreen(),
+    WalletScreen(),
+    SessionsScreen(),
+    BuzzScreen(),
+    TripsScreen(),
+  ];
 
   @override
   void dispose() {
@@ -74,6 +82,22 @@ class _RootShellState extends State<RootShell> {
                         ),
                         label: const Text('Sessions'),
                       ),
+                      NavigationRailDestination(
+                        icon: const Icon(Icons.travel_explore_outlined),
+                        selectedIcon: Icon(
+                          Icons.travel_explore_rounded,
+                          color: selectedIconColor,
+                        ),
+                        label: const Text('Buzz'),
+                      ),
+                      NavigationRailDestination(
+                        icon: const Icon(Icons.alt_route_rounded),
+                        selectedIcon: Icon(
+                          Icons.alt_route_rounded,
+                          color: selectedIconColor,
+                        ),
+                        label: const Text('Trips'),
+                      ),
                     ],
                   ),
                   VerticalDivider(width: 1, color: palette.border),
@@ -113,6 +137,22 @@ class _RootShellState extends State<RootShell> {
                       color: selectedIconColor,
                     ),
                     label: 'Sessions',
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.travel_explore_outlined),
+                    selectedIcon: Icon(
+                      Icons.travel_explore_rounded,
+                      color: selectedIconColor,
+                    ),
+                    label: 'Buzz',
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.alt_route_rounded),
+                    selectedIcon: Icon(
+                      Icons.alt_route_rounded,
+                      color: selectedIconColor,
+                    ),
+                    label: 'Trips',
                   ),
                 ],
               ),

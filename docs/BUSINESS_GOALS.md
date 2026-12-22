@@ -24,27 +24,27 @@ Old Android APK findings describe a React Native/Hermes client, not this Flutter
 
 | Area | Included | Boundary |
 | --- | --- | --- |
-| Customer platform | Android-first Flutter | iOS is later work |
-| Authentication | Phone/OTP app login | Provider, applicable DLT setup and backend contract unconfirmed |
-| Discovery | Nearby search, connector/power filters, details, maps, QR and directions | External public stations are discovery-only; verify source, freshness and license |
-| Charging | Owned-network readiness, tracked start, live state, stop and history | No roaming or third-party control |
-| Money | Prepaid top-ups, holds, metered billing, receipts and refund visibility | Backend ledger/gateway validation are authoritative |
-| Support | Contacts and explicit exception states | Operations owns support and authorized refunds |
-| Operations portal | Stations, roles, tariffs, alerts, sessions, transactions, reporting, audit | Separate system, not implemented here |
-| Backend and CSMS | APIs, persistent charger connectivity, simulator, data and operations tooling | Separate services; verify real charger compatibility |
+| Customer platform | Android-first Flutter (5-tab shell: Map, Wallet, Sessions, Buzz, Trips) | iOS is later work |
+| Authentication | Phone-only OTP app login + Play Store-compliant in-app account deletion | SMS provider + TRAI DLT setup required before production launch |
+| Discovery | Live nearby search, connector/power filters, details, maps, QR deep-linking (`sunvine://charge`), Trips corridor stops, and directions | External public stations are discovery-only; verify source, freshness and license |
+| Charging | Owned-network AC Type-2 & DC CCS2 (4G SIM + Ethernet); Phase 1: App QR + RFID; Phase 2: AutoCharge (`EVCCID`/`MAC`), tracked start, live state, stop, GST receipt share/PDF, and history | No roaming or third-party control; AutoCharge requires DC CCS2 hardware verification |
+| Money | Prepaid Razorpay top-ups, Option B (`minBalance` hold + incremental `METER_DEBIT`), metered billing, sequential GST receipts and refund visibility | Backend ledger/webhook validation are authoritative; MILES membership is Coming Soon |
+| Support | Sparky static FAQs, toll-free (`1800 410 4844`), WhatsApp support, and explicit exception states | Operations owns support, force-stop, provisional review, and authorized refunds |
+| Operations portal | Web Ops Console (`/admin`): stations, tariffs, charger OCPP provisioning, QR generation, sessions, force-stop, ledger, and Buzz feed | Separate system (`sunvine-backend`), protected by `X-Ops-Key` |
+| Backend and CSMS | TypeScript/Fastify APIs, OCPP 1.6J persistent WebSocket CSMS, simulator, PostgreSQL/PostGIS, Redis, and ops tooling | Verify real charger firmware behavior (TLS/`wss://`, RFID `Authorize`, offline limits) |
 
 Guest browser charging, fleet multi-car concurrency, roaming and iOS are outside MVP. QR entry deep-links to the app; login is required.
 
 ## Financial and session invariants
 
-- Prepay, hold funds, settle using the applicable tariff and verified meter records, release unused funds and issue a receipt.
+- Prepay, hold `minBalance` at session start (`held_paise`), deduct incrementally from `available_paise` (`METER_DEBIT`) on verified meter ticks, settle remaining/release unused funds on stop, and issue a sequential GST receipt.
 - One active session per account. Backend must separately reserve the connector atomically against competing customers.
 - Preserve command/session identity. Request acceptance is not charger transaction confirmation.
 - Start/stop timeout means uncertain state until reconciled. Do not automatically retry or release holds as if failure were confirmed.
 - Hold expiry, liability for late starts and safe-stop/review policy require a business decision before production implementation.
-- Local caps and disconnect behavior need validation on the exact charger firmware. The app cannot guarantee remote stopping during a disconnection.
+- Local caps and disconnect behavior (`LocalAuthorizeOffline`, `AllowOfflineTxForUnknownId`, `StopTransactionOnEVSideDisconnect`, `MeterValueSampleInterval`) need validation on the exact vendor charger firmware. The app cannot guarantee remote stopping during a 4G disconnection.
 - Missing final readings mean explicit provisional billing and Finance review under an approved policy; do not hide the uncertainty.
-- Checkout success alone cannot credit a wallet. Server-side validation, idempotency, ledger integrity and reconciliation are required.
+- Checkout success alone cannot credit a wallet. Server-side validation, Razorpay webhooks, idempotency, ledger integrity and reconciliation are required.
 - Define money representation, meter units, timestamps and tariff snapshots in backend contracts. Client display calculations are not financial authority.
 
 ## Responsibilities

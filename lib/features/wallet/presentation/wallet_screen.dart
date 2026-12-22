@@ -4,6 +4,7 @@ import '../../../app/theme/app_tokens.dart';
 import '../../../core/network/sunvine_api_client.dart';
 import '../../../shared/widgets/sunvine_widgets.dart';
 import '../../auth/data/auth_session_store.dart';
+import '../../support/data/profile_repository.dart';
 import '../../support/presentation/miles_membership_screen.dart';
 import '../data/razorpay_checkout_helper.dart';
 import '../data/wallet_repository.dart';
@@ -28,6 +29,7 @@ class _WalletScreenState extends State<WalletScreen> {
   bool _sheetOpen = false;
   String? _verifyingOrderId;
   String? _errorText;
+  VoidCallback? _pendingCheckout;
 
   @override
   void initState() {
@@ -118,6 +120,7 @@ class _WalletScreenState extends State<WalletScreen> {
   Future<void> _openAddCredits() async {
     if (_topupBusy || _sheetOpen) return;
     _sheetOpen = true;
+    _pendingCheckout = null;
     try {
       await showSunvineSheet<void>(
         context: context,
@@ -126,6 +129,12 @@ class _WalletScreenState extends State<WalletScreen> {
       );
     } finally {
       _sheetOpen = false;
+    }
+    final launch = _pendingCheckout;
+    _pendingCheckout = null;
+    if (launch != null && mounted) {
+      await Future<void>.delayed(const Duration(milliseconds: 220));
+      if (mounted) launch();
     }
   }
 
@@ -139,14 +148,33 @@ class _WalletScreenState extends State<WalletScreen> {
       );
       if (!mounted) return true;
       if (order.provider == 'razorpay' && (order.keyId?.isNotEmpty ?? false)) {
-        final phone = await const AuthSessionStore().readPhone();
+        var phone = await const AuthSessionStore().readPhone();
+        if (phone == null || phone.trim().isEmpty) {
+          try {
+            final snap = await ProfileRepository().getProfile();
+            phone = snap.user.phone;
+          } on SunvineApiException {
+            // Fall through; explicit message below handles missing phone.
+          }
+        }
         if (!mounted) return true;
+        if (phone == null || phone.trim().isEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Mobile number is missing in your profile. Please re-login.',
+              ),
+            ),
+          );
+          return false;
+        }
         keepBusyForGateway = true;
-        _checkout.open(
+        final resolvedPhone = phone;
+        _pendingCheckout = () => _checkout.open(
           keyId: order.keyId!,
           amountPaise: order.amountPaise,
           orderId: order.gatewayOrderId,
-          contact: phone,
+          contact: resolvedPhone,
         );
         return true;
       }

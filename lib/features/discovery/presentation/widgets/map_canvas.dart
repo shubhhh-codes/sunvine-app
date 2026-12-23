@@ -228,8 +228,9 @@ class _PrototypeMapCanvasState extends State<PrototypeMapCanvas> {
       zIndexInt: selected ? 10 : 1,
       infoWindow: InfoWindow(
         title: station.name,
-        snippet:
-            '${station.pricePerKwh} • ${station.freePorts}/${station.totalPorts} free',
+        snippet: station.isSunvineOwned
+            ? '${station.pricePerKwh} • ${station.freePorts}/${station.totalPorts} free'
+            : 'Public Station • Directions only',
       ),
       onTap: () => widget.onSelectStation(station),
     );

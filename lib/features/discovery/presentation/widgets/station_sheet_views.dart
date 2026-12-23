@@ -209,20 +209,10 @@ class _MorphingSelectedCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        for (final charger in station.chargers)
-                          StationConnectorChip(
-                            type: charger.type,
-                            powerKw: charger.powerKw,
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
                     StationCardActions(
-                      canStart: station.status != StationStatus.offline,
+                      canStart:
+                          station.isSunvineOwned &&
+                          station.status != StationStatus.offline,
                       onNavigate: onNavigate,
                       onStart: onStart,
                     ),

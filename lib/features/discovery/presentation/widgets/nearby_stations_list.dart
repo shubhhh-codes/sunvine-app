@@ -1,57 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_tokens.dart';
+import '../../../../shared/widgets/sunvine_widgets.dart';
 import '../../data/prototype_stations.dart';
-import '../controllers/navigation_controller.dart';
-import 'navigation_banner.dart';
-import 'map_right_fabs.dart';
-import 'station_card.dart';
-
-class NavigationOverlay extends StatelessWidget {
-  const NavigationOverlay({
-    required this.controller,
-    required this.onRecenter,
-    required this.onExit,
-    super.key,
-  });
-
-  final NavigationSessionController controller;
-  final VoidCallback onRecenter;
-  final VoidCallback onExit;
-
-  @override
-  Widget build(BuildContext context) {
-    final station = controller.activeStation!;
-    return Stack(
-      children: [
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: NavigationTurnBanner(
-            step: controller.currentStep,
-            distanceToTurnMeters: controller.distanceToTurnMeters,
-            arrived: controller.arrived,
-            stationName: station.name,
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: NavigationBottomPanel(
-            station: station,
-            remainingMeters: controller.remainingMeters,
-            remainingSeconds: controller.remainingSeconds,
-            isFollowingUser: controller.isFollowingUser,
-            onRecenter: onRecenter,
-            onExit: onExit,
-          ),
-        ),
-      ],
-    );
-  }
-}
+import '../controllers/map_discovery_controller.dart';
+import '../sheets/filter_sheet.dart';
+import 'nearby_station_row.dart';
+import 'station_skeleton_list.dart';
 
 class NearbyStationsListView extends StatelessWidget {
   const NearbyStationsListView({
@@ -59,6 +14,7 @@ class NearbyStationsListView extends StatelessWidget {
     required this.onBack,
     required this.onOpenStation,
     required this.onNavigateStation,
+    this.mapWidget,
     super.key,
   });
 
@@ -66,130 +22,226 @@ class NearbyStationsListView extends StatelessWidget {
   final VoidCallback onBack;
   final ValueChanged<PrototypeStation> onOpenStation;
   final ValueChanged<PrototypeStation> onNavigateStation;
+  final Widget? mapWidget;
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: onBack,
-                      icon: const Icon(Icons.arrow_back_rounded),
-                    ),
-                    Expanded(
-                      child: Text(
-                        'Nearby Stations',
-                        style: TextStyle(
-                          color: SunvinePalette.of(context).textPrimary,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
+    final p = SunvinePalette.of(context);
+    final discovery = MapDiscoveryScope.of(context);
+    final topPad = MediaQuery.paddingOf(context).top;
+
+    return Column(
+      children: [
+        if (mapWidget != null)
+          Expanded(
+            flex: 4,
+            child: Stack(
+              children: [
+                mapWidget!,
+                Positioned(
+                  top: topPad + 10,
+                  left: 14,
+                  child: Material(
+                    color: p.surface,
+                    shape: CircleBorder(side: BorderSide(color: p.border)),
+                    elevation: 3,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onBack,
+                      child: SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Icon(
+                          Icons.arrow_back_rounded,
+                          color: p.textPrimary,
+                          size: 20,
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 84),
-                  itemCount: stations.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 14),
-                  itemBuilder: (context, i) => StationCard(
-                    station: stations[i],
-                    onTap: () => onOpenStation(stations[i]),
-                    onNavigate: () => onNavigateStation(stations[i]),
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class RouteLoadingOverlay extends StatelessWidget {
-  const RouteLoadingOverlay({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned.fill(
-      child: ColoredBox(
-        color: const Color(0x33000712),
-        child: Center(
-          child: Material(
-            color: SunvineColors.navy,
-            borderRadius: BorderRadius.circular(14),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              ],
+            ),
+          )
+        else
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 16, 4),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: SunvineColors.primary,
-                    ),
+                  IconButton(
+                    onPressed: onBack,
+                    icon: Icon(Icons.arrow_back_rounded, color: p.textPrimary),
                   ),
-                  SizedBox(width: 12),
                   Text(
-                    'Calculating route...',
+                    'Nearby Stations (${stations.length})',
                     style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
+                      color: p.textPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ],
               ),
             ),
           ),
+        Expanded(
+          flex: 6,
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: p.isDark ? SunvineColors.navy : p.surfaceMuted,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(SunvineRadii.sheet),
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x14000712),
+                  blurRadius: 12,
+                  offset: Offset(0, -3),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: p.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      _SplitChip(
+                        label: 'Available',
+                        active: discovery.onlyAvailable,
+                        onTap: discovery.toggleAvailable,
+                      ),
+                      const SizedBox(width: 8),
+                      _SplitChip(
+                        label: 'Filters',
+                        icon: Icons.tune_rounded,
+                        active: false,
+                        onTap: () => showSunvineSheet<void>(
+                          context: context,
+                          transparent: true,
+                          builder: (_) => const FilterSheet(),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _SplitChip(
+                        label: 'Fast DC',
+                        active: discovery.onlyFast,
+                        onTap: discovery.toggleFast,
+                      ),
+                      for (final km in [4.0, 8.0, 16.0]) ...[
+                        const SizedBox(width: 8),
+                        _SplitChip(
+                          label: '${km.toInt()} km',
+                          active: discovery.maxDistanceKm == km,
+                          onTap: () => discovery.setMaxDistanceKm(km),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: discovery.loadingStations && stations.isEmpty
+                      ? const StationSkeletonList()
+                      : stations.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(
+                              discovery.stationsError ??
+                                  'No charging stations match your filters.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: p.textSecondary),
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          padding: EdgeInsets.fromLTRB(
+                            14,
+                            4,
+                            14,
+                            MediaQuery.paddingOf(context).bottom + 18,
+                          ),
+                          itemCount: stations.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, i) => NearbyStationRow(
+                            station: stations[i],
+                            onTap: () => onOpenStation(stations[i]),
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 }
 
-class MapBackToMapFab extends StatelessWidget {
-  const MapBackToMapFab({required this.onTap, super.key});
+class _SplitChip extends StatelessWidget {
+  const _SplitChip({
+    required this.label,
+    required this.active,
+    required this.onTap,
+    this.icon,
+  });
 
+  final String label;
+  final bool active;
   final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return FloatingActionButton.extended(
-      onPressed: onTap,
-      backgroundColor: SunvineColors.navy,
-      foregroundColor: SunvineColors.primary,
-      icon: const Icon(Icons.map_outlined),
-      label: const Text('Map', style: TextStyle(fontWeight: FontWeight.w700)),
-    );
-  }
-}
-
-class MyLocationFab extends StatelessWidget {
-  const MyLocationFab({required this.onTap, super.key});
-
-  final VoidCallback onTap;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     final p = SunvinePalette.of(context);
-    return MapActionButton(
-      icon: Icons.my_location_rounded,
-      background: p.surface,
-      foreground: p.textPrimary,
-      tooltip: 'My location',
+    return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? p.chipSelectedBg : p.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: active ? p.chipSelectedBg : p.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: 14,
+                color: active ? p.chipSelectedFg : p.textPrimary,
+              ),
+              const SizedBox(width: 5),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                color: active ? p.chipSelectedFg : p.textPrimary,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

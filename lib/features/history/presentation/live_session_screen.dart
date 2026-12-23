@@ -142,111 +142,107 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    LiveSessionHeroRing(
+                      receipt: r,
+                      subtitle: _statusSubtitle(r),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _SessionMetricCard(
+                            label: 'Held Balance',
+                            value: '₹${(r.heldPaise / 100).toStringAsFixed(2)}',
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _SessionMetricCard(
+                            label: 'Tariff Rate',
+                            value:
+                                '₹${(r.ratePaisePerKwh / 100).toStringAsFixed(2)}/kWh',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: SunvinePalette.of(context).vehicleChipBg,
+                        color: SunvinePalette.of(context).surface,
                         borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: SunvinePalette.of(context).border,
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            r.status,
+                            r.status == 'COMPLETED'
+                                ? 'GST Tax Receipt'
+                                : 'Running Estimate',
                             style: TextStyle(
                               color: SunvinePalette.of(context).textPrimary,
-                              fontSize: 20,
+                              fontSize: 16,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _statusSubtitle(r),
-                            style: TextStyle(
-                              color:
-                                  r.stopReason ==
-                                          'INSUFFICIENT_FUNDS_AUTO_STOP' ||
-                                      r.status == 'PROVISIONAL_REVIEW'
-                                  ? Colors.deepOrange
-                                  : SunvinePalette.of(context).textPrimary,
-                              fontWeight: FontWeight.w600,
+                          const SizedBox(height: 8),
+                          if (r.receiptNumber != null)
+                            LiveSessionMetricRow(
+                              label: 'Receipt No (SAC ${r.sacCode})',
+                              value: r.receiptNumber!,
                             ),
+                          LiveSessionMetricRow(
+                            label: 'Energy Charges',
+                            value:
+                                '₹${(r.energyPaise / 100).toStringAsFixed(2)}',
                           ),
-                          const SizedBox(height: 10),
-                          Text(
-                            '${r.stationName} • ${r.ocppIdentity} (${r.connectorType}, ${r.maxKw}kW)',
-                            style: TextStyle(
-                              color: SunvinePalette.of(context).textSecondary,
-                              fontSize: 13,
-                            ),
+                          LiveSessionMetricRow(
+                            label: 'CGST (9%)',
+                            value: '₹${(r.cgstPaise / 100).toStringAsFixed(2)}',
+                          ),
+                          LiveSessionMetricRow(
+                            label: 'SGST (9%)',
+                            value: '₹${(r.sgstPaise / 100).toStringAsFixed(2)}',
+                          ),
+                          const Divider(height: 16),
+                          LiveSessionMetricRow(
+                            label: 'Total Amount',
+                            value:
+                                '₹${(r.totalPaise / 100).toStringAsFixed(2)}',
+                            bold: true,
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    LiveSessionMetricRow(
-                      label: 'Energy Consumed',
-                      value: '${(r.consumedWh / 1000).toStringAsFixed(3)} kWh',
-                    ),
-                    LiveSessionMetricRow(
-                      label: 'Tariff Rate',
-                      value:
-                          '₹${(r.ratePaisePerKwh / 100).toStringAsFixed(2)}/kWh',
-                    ),
-                    LiveSessionMetricRow(
-                      label: 'Held Wallet Balance',
-                      value: '₹${(r.heldPaise / 100).toStringAsFixed(2)}',
-                    ),
-                    const Divider(height: 28),
-                    Text(
-                      r.status == 'COMPLETED'
-                          ? 'GST Tax Receipt'
-                          : 'Running Estimate',
-                      style: TextStyle(
-                        color: SunvinePalette.of(context).textPrimary,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (r.receiptNumber != null)
-                      LiveSessionMetricRow(
-                        label: 'Receipt No (SAC ${r.sacCode})',
-                        value: r.receiptNumber!,
-                      ),
-                    LiveSessionMetricRow(
-                      label: 'Energy Charges',
-                      value: '₹${(r.energyPaise / 100).toStringAsFixed(2)}',
-                    ),
-                    LiveSessionMetricRow(
-                      label: 'CGST (9%)',
-                      value: '₹${(r.cgstPaise / 100).toStringAsFixed(2)}',
-                    ),
-                    LiveSessionMetricRow(
-                      label: 'SGST (9%)',
-                      value: '₹${(r.sgstPaise / 100).toStringAsFixed(2)}',
-                    ),
-                    LiveSessionMetricRow(
-                      label: 'Total Amount',
-                      value: '₹${(r.totalPaise / 100).toStringAsFixed(2)}',
-                      bold: true,
-                    ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                     if (r.status == 'ACTIVE')
                       SizedBox(
                         width: double.infinity,
                         height: 48,
-                        child: ElevatedButton(
+                        child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: SunvinePalette.of(context)
                                 .chipSelectedBg,
                             foregroundColor: SunvinePalette.of(context)
                                 .chipSelectedFg,
+                            elevation: 0,
+                            shape: const StadiumBorder(),
                           ),
                           onPressed: _stopping ? null : _stopCharging,
-                          child: Text(
+                          icon: Icon(
+                            Icons.stop_rounded,
+                            color: SunvinePalette.of(context).isDark
+                                ? SunvineColors.navy
+                                : SunvineColors.primary,
+                            size: 20,
+                          ),
+                          label: Text(
                             _stopping ? 'Stopping...' : 'Stop Charging',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                       )
@@ -255,6 +251,41 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
                   ],
                 ),
               ),
+      ),
+    );
+  }
+}
+
+class _SessionMetricCard extends StatelessWidget {
+  const _SessionMetricCard({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: p.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: TextStyle(color: p.textSecondary, fontSize: 12)),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: TextStyle(
+              color: p.textPrimary,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
       ),
     );
   }

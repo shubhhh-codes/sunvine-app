@@ -272,6 +272,7 @@ class _ProfileHubScreenState extends State<ProfileHubScreen> {
                         ],
                       ),
                     ),
+                    SizedBox(height: MediaQuery.paddingOf(context).bottom + 12),
                   ],
                 ),
               ),

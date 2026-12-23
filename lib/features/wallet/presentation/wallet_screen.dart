@@ -5,7 +5,6 @@ import '../../../core/network/sunvine_api_client.dart';
 import '../../../shared/widgets/sunvine_widgets.dart';
 import '../../auth/data/auth_session_store.dart';
 import '../../support/data/profile_repository.dart';
-import '../../support/presentation/miles_membership_screen.dart';
 import '../data/razorpay_checkout_helper.dart';
 import '../data/wallet_repository.dart';
 import 'add_credits_sheet.dart';
@@ -267,25 +266,17 @@ class _WalletScreenState extends State<WalletScreen> {
                             style: const TextStyle(color: Colors.redAccent),
                           ),
                         ),
-                      MilesBannerCard(
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const MilesMembershipScreen(),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
                       Text(
-                        'Sunvine Wallet Activity',
+                        'Transactions',
                         style: TextStyle(
                           color: Theme.of(context).brightness == Brightness.dark
                               ? Colors.white
                               : SunvineColors.navy,
                           fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       WalletLedgerList(loading: _loading, transactions: txs),
                     ],
                   ),

@@ -197,17 +197,19 @@ class StationCircleIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
       child: Container(
         width: 38,
         height: 38,
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: p.surface,
           shape: BoxShape.circle,
+          border: Border.all(color: p.border),
         ),
-        child: Icon(icon, color: SunvineColors.navy, size: 20),
+        child: Icon(icon, color: p.textPrimary, size: 20),
       ),
     );
   }

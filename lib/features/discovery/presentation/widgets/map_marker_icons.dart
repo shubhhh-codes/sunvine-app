@@ -66,53 +66,54 @@ class MapMarkerIcons {
     required bool selected,
     required double ratio,
   }) async {
-    final w = (selected ? 34.0 : 24.0) * ratio;
-    final h = (selected ? 44.0 : 32.0) * ratio;
+    // Minimal compact circular pin (24dp unselected, 30dp selected).
+    final size = (selected ? 30.0 : 24.0) * ratio;
+    final h = size + 5.0 * ratio;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
-    final headCenter = Offset(w / 2, w * 0.48);
-    final r = w * 0.40;
+    final center = Offset(size / 2, size / 2);
+    final r = size * 0.44;
+    final ringColor = selected
+        ? SunvineColors.primary
+        : (status == StationStatus.offline
+              ? const Color(0xFF64748B)
+              : const Color(0xFF2898F3));
 
-    if (selected) {
-      canvas.drawCircle(
-        headCenter,
-        w * 0.48,
-        Paint()..color = SunvineColors.primary.withValues(alpha: 0.35),
-      );
-    }
-
-    final fillColor = selected ? SunvineColors.primary : colorForStatus(status);
-    final borderColor = selected ? SunvineColors.navy : Colors.white;
-    final iconColor = selected ? SunvineColors.navy : Colors.white;
-
-    final pinPath = _teardropPath(w, h, headCenter, r);
-    canvas.drawPath(pinPath, Paint()..color = fillColor);
-    canvas.drawPath(
-      pinPath,
-      Paint()
-        ..color = borderColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = (selected ? 2.2 : 1.5) * ratio,
-    );
-
-    final bolt = Path()
-      ..moveTo(headCenter.dx + r * 0.12, headCenter.dy - r * 0.50)
-      ..lineTo(headCenter.dx - r * 0.30, headCenter.dy + r * 0.05)
-      ..lineTo(headCenter.dx + r * 0.02, headCenter.dy + r * 0.05)
-      ..lineTo(headCenter.dx - r * 0.12, headCenter.dy + r * 0.50)
-      ..lineTo(headCenter.dx + r * 0.32, headCenter.dy - r * 0.05)
-      ..lineTo(headCenter.dx - r * 0.02, headCenter.dy - r * 0.05)
+    final pointer = Path()
+      ..moveTo(center.dx - 4.0 * ratio, size * 0.84)
+      ..lineTo(center.dx, h - 1.2 * ratio)
+      ..lineTo(center.dx + 4.0 * ratio, size * 0.84)
       ..close();
-    canvas.drawPath(bolt, Paint()..color = iconColor);
+    canvas.drawPath(pointer, Paint()..color = ringColor);
 
-    return _toDescriptor(recorder, w.round(), h.round(), ratio);
+    canvas.drawCircle(
+      center,
+      r + 1.5 * ratio,
+      Paint()..color = const Color(0x22000000),
+    );
+    canvas.drawCircle(center, r, Paint()..color = ringColor);
+    canvas.drawCircle(center, r * 0.78, Paint()..color = Colors.white);
+
+    final boltColor = selected ? SunvineColors.navy : ringColor;
+    final br = r * 0.50;
+    final bolt = Path()
+      ..moveTo(center.dx + br * 0.14, center.dy - br * 0.65)
+      ..lineTo(center.dx - br * 0.36, center.dy + br * 0.06)
+      ..lineTo(center.dx + br * 0.04, center.dy + br * 0.06)
+      ..lineTo(center.dx - br * 0.14, center.dy + br * 0.65)
+      ..lineTo(center.dx + br * 0.38, center.dy - br * 0.06)
+      ..lineTo(center.dx - br * 0.02, center.dy - br * 0.06)
+      ..close();
+    canvas.drawPath(bolt, Paint()..color = boltColor);
+
+    return _toDescriptor(recorder, size.round(), h.round(), ratio);
   }
 
   static Future<BitmapDescriptor> _buildClusterPin({
     required int count,
     required double ratio,
   }) async {
-    final size = 38.0 * ratio;
+    final size = 30.0 * ratio;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     final center = Offset(size / 2, size / 2);
@@ -124,7 +125,7 @@ class MapMarkerIcons {
       Paint()
         ..color = SunvineColors.primary
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4 * ratio,
+        ..strokeWidth = 2.0 * ratio,
     );
 
     final tp = TextPainter(
@@ -132,7 +133,7 @@ class MapMarkerIcons {
         text: '$count',
         style: TextStyle(
           color: SunvineColors.primary,
-          fontSize: 14 * ratio,
+          fontSize: 12 * ratio,
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -141,19 +142,6 @@ class MapMarkerIcons {
     tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
 
     return _toDescriptor(recorder, size.round(), size.round(), ratio);
-  }
-
-  static Path _teardropPath(double w, double h, Offset c, double r) {
-    return Path()
-      ..moveTo(w / 2, h * 0.94)
-      ..quadraticBezierTo(c.dx - r * 1.05, c.dy + r * 0.72, c.dx - r, c.dy)
-      ..arcToPoint(
-        Offset(c.dx + r, c.dy),
-        radius: Radius.circular(r),
-        clockwise: true,
-      )
-      ..quadraticBezierTo(c.dx + r * 1.05, c.dy + r * 0.72, w / 2, h * 0.94)
-      ..close();
   }
 
   static Future<BitmapDescriptor> _toDescriptor(

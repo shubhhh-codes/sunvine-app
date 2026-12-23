@@ -50,8 +50,8 @@ class MilesBannerCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: SunvineColors.milesGold),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: SunvineColors.primary),
               ),
               child: const Text(
                 'Coming Soon',
@@ -89,12 +89,7 @@ class MilesMembershipScreen extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    SunvineColors.milesGoldLight,
-                    SunvineColors.milesGold,
-                  ],
-                ),
+                color: SunvineColors.primary,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Column(

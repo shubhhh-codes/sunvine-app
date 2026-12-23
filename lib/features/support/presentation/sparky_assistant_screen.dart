@@ -121,10 +121,14 @@ class _SparkyAssistantScreenState extends State<SparkyAssistantScreen> {
                     fontSize: 21,
                     fontWeight: FontWeight.w800,
                   ),
-                  children: const [
+                  children: [
                     TextSpan(
                       text: 'Sparky',
-                      style: TextStyle(color: SunvineColors.electricBlue),
+                      style: TextStyle(
+                        color: p.isDark
+                            ? SunvineColors.primary
+                            : SunvineColors.navy,
+                      ),
                     ),
                   ],
                 ),
@@ -170,7 +174,7 @@ class _SparkyAssistantScreenState extends State<SparkyAssistantScreen> {
                             _topics[i].$1,
                             color: i == _selectedTopic
                                 ? SunvineColors.primary
-                                : SunvineColors.electricBlue,
+                                : p.textSecondary,
                           ),
                           const SizedBox(height: 6),
                           Text(
@@ -233,24 +237,31 @@ class _SparkyAssistantScreenState extends State<SparkyAssistantScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: PrimaryButton(
-                    label: 'Call $_supportPhoneDisplay',
-                    onPressed: () => _launch('tel:$_supportPhone'),
+            SafeArea(
+              top: false,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: PrimaryButton(
+                      label: 'Call $_supportPhoneDisplay',
+                      onPressed: () => _launch('tel:$_supportPhone'),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: PrimaryButton(
-                    label: 'WhatsApp',
-                    backgroundColor: const Color(0xFF16A34A),
-                    foregroundColor: Colors.white,
-                    onPressed: () => _launch(_whatsappUrl),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: PrimaryButton(
+                      label: 'WhatsApp',
+                      backgroundColor: p.isDark
+                          ? SunvineColors.primary
+                          : SunvineColors.navy,
+                      foregroundColor: p.isDark
+                          ? SunvineColors.navy
+                          : Colors.white,
+                      onPressed: () => _launch(_whatsappUrl),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

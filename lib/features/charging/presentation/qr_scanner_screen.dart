@@ -170,7 +170,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
           Positioned(
             left: 20,
             right: 20,
-            bottom: 32,
+            bottom: MediaQuery.paddingOf(context).bottom + 20,
             child: Column(
               children: [
                 const Text(
@@ -190,16 +190,13 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: SunvineColors.primary,
                       foregroundColor: SunvineColors.navy,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          SunvineRadii.button,
-                        ),
-                      ),
+                      elevation: 0,
+                      shape: const StadiumBorder(),
                     ),
                     onPressed: _openManualEntry,
                     icon: const Icon(Icons.keyboard_rounded),
                     label: const Text(
-                      'Enter Charger Code / Demo QR',
+                      'Enter Charger Code',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),

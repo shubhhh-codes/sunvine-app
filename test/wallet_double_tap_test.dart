@@ -25,13 +25,13 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Proceed to Pay'));
+    await tester.tap(find.textContaining('Proceed to Pay'));
     await tester.pump();
-    await tester.tap(find.text('Starting Payment...'));
+    await tester.tap(find.text('Starting Checkout...'));
     await tester.pump();
 
     expect(calls, 1);
-    expect(find.text('Starting Payment...'), findsOneWidget);
+    expect(find.text('Starting Checkout...'), findsOneWidget);
 
     completer.complete(true);
     await tester.pumpAndSettle();
@@ -56,7 +56,7 @@ void main() {
     );
 
     await tester.enterText(find.byType(TextField), '0');
-    await tester.tap(find.text('Proceed to Pay'));
+    await tester.tap(find.textContaining('Proceed to Pay'));
     await tester.pump();
 
     expect(calls, 0);

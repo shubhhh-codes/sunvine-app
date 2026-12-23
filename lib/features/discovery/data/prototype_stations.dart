@@ -39,6 +39,7 @@ class PrototypeStation {
     required this.latitude,
     required this.longitude,
     required this.chargers,
+    this.logoUrl,
   });
 
   final String id;
@@ -58,6 +59,7 @@ class PrototypeStation {
   final double latitude;
   final double longitude;
   final List<PrototypeCharger> chargers;
+  final String? logoUrl;
 
   bool get available => status == StationStatus.available;
 }

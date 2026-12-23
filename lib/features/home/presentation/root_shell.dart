@@ -9,16 +9,21 @@ import '../../history/presentation/sessions_screen.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import 'buzz_screen.dart';
 import 'trips_screen.dart';
+import 'widgets/sunvine_bottom_nav_bar.dart';
 
 class RootShell extends StatefulWidget {
-  const RootShell({super.key});
+  const RootShell({this.discoveryController, super.key});
+
+  final MapDiscoveryController? discoveryController;
 
   @override
   State<RootShell> createState() => _RootShellState();
 }
 
 class _RootShellState extends State<RootShell> {
-  final MapDiscoveryController _discoveryController = MapDiscoveryController();
+  late final MapDiscoveryController _discoveryController;
+  late final bool _ownsController;
+  final List<int> _tabHistory = [];
   int _tabIndex = 0;
 
   static const _screens = [
@@ -32,6 +37,9 @@ class _RootShellState extends State<RootShell> {
   @override
   void initState() {
     super.initState();
+    _ownsController = widget.discoveryController == null;
+    _discoveryController =
+        widget.discoveryController ?? MapDiscoveryController();
     _initDeepLinks();
   }
 
@@ -53,9 +61,47 @@ class _RootShellState extends State<RootShell> {
     );
   }
 
+  void _selectTab(int nextIndex) {
+    if (nextIndex == _tabIndex) {
+      if (nextIndex == 0 &&
+          _discoveryController.flowStage != MapFlowStage.home) {
+        _discoveryController.setListView(false);
+      }
+      return;
+    }
+    setState(() {
+      if (nextIndex == 0) {
+        _tabHistory.clear();
+      } else {
+        if (_tabHistory.isEmpty || _tabHistory.last != _tabIndex) {
+          _tabHistory.add(_tabIndex);
+          if (_tabHistory.length > 10) {
+            _tabHistory.removeAt(0);
+          }
+        }
+      }
+      _tabIndex = nextIndex;
+    });
+  }
+
+  void _handleBackPress() {
+    if (_tabIndex == 0 && _discoveryController.flowStage != MapFlowStage.home) {
+      _discoveryController.popFlowStage();
+      return;
+    }
+    if (_tabHistory.isNotEmpty) {
+      final previousTab = _tabHistory.removeLast();
+      setState(() => _tabIndex = previousTab);
+      return;
+    }
+    if (_tabIndex != 0) {
+      setState(() => _tabIndex = 0);
+    }
+  }
+
   @override
   void dispose() {
-    _discoveryController.dispose();
+    if (_ownsController) _discoveryController.dispose();
     super.dispose();
   }
 
@@ -70,118 +116,94 @@ class _RootShellState extends State<RootShell> {
 
     return MapDiscoveryScope(
       controller: _discoveryController,
-      child: Scaffold(
-        body: useRail
-            ? Row(
-                children: [
-                  NavigationRail(
-                    minWidth: 72,
-                    selectedIndex: _tabIndex,
-                    backgroundColor: palette.surface,
-                    indicatorColor: SunvineColors.primary.withValues(
-                      alpha: 0.24,
-                    ),
-                    labelType: NavigationRailLabelType.all,
-                    onDestinationSelected: (i) => setState(() => _tabIndex = i),
-                    destinations: [
-                      NavigationRailDestination(
-                        icon: const Icon(Icons.map_outlined),
-                        selectedIcon: Icon(
-                          Icons.map_rounded,
-                          color: selectedIconColor,
+      child: AnimatedBuilder(
+        animation: _discoveryController,
+        builder: (context, _) {
+          final hideBar =
+              _tabIndex == 0 &&
+              _discoveryController.flowStage != MapFlowStage.home;
+          final canPopRoot =
+              _tabIndex == 0 &&
+              _discoveryController.flowStage == MapFlowStage.home &&
+              _tabHistory.isEmpty;
+          return PopScope(
+            canPop: canPopRoot,
+            onPopInvokedWithResult: (didPop, _) {
+              if (didPop) return;
+              _handleBackPress();
+            },
+            child: Scaffold(
+              body: useRail
+                  ? Row(
+                      children: [
+                        NavigationRail(
+                          minWidth: 72,
+                          selectedIndex: _tabIndex,
+                          backgroundColor: palette.surface,
+                          indicatorColor: SunvineColors.primary.withValues(
+                            alpha: 0.24,
+                          ),
+                          labelType: NavigationRailLabelType.all,
+                          onDestinationSelected: _selectTab,
+                          destinations: [
+                            NavigationRailDestination(
+                              icon: const Icon(Icons.map_outlined),
+                              selectedIcon: Icon(
+                                Icons.map_rounded,
+                                color: selectedIconColor,
+                              ),
+                              label: const Text('Map'),
+                            ),
+                            NavigationRailDestination(
+                              icon: const Icon(
+                                Icons.account_balance_wallet_outlined,
+                              ),
+                              selectedIcon: Icon(
+                                Icons.account_balance_wallet_rounded,
+                                color: selectedIconColor,
+                              ),
+                              label: const Text('Wallet'),
+                            ),
+                            NavigationRailDestination(
+                              icon: const Icon(Icons.ev_station_outlined),
+                              selectedIcon: Icon(
+                                Icons.ev_station_rounded,
+                                color: selectedIconColor,
+                              ),
+                              label: const Text('Sessions'),
+                            ),
+                            NavigationRailDestination(
+                              icon: const Icon(Icons.travel_explore_outlined),
+                              selectedIcon: Icon(
+                                Icons.travel_explore_rounded,
+                                color: selectedIconColor,
+                              ),
+                              label: const Text('Buzz'),
+                            ),
+                            NavigationRailDestination(
+                              icon: const Icon(Icons.alt_route_rounded),
+                              selectedIcon: Icon(
+                                Icons.alt_route_rounded,
+                                color: selectedIconColor,
+                              ),
+                              label: const Text('Trips'),
+                            ),
+                          ],
                         ),
-                        label: const Text('Map'),
-                      ),
-                      NavigationRailDestination(
-                        icon: const Icon(Icons.account_balance_wallet_outlined),
-                        selectedIcon: Icon(
-                          Icons.account_balance_wallet_rounded,
-                          color: selectedIconColor,
-                        ),
-                        label: const Text('Wallet'),
-                      ),
-                      NavigationRailDestination(
-                        icon: const Icon(Icons.ev_station_outlined),
-                        selectedIcon: Icon(
-                          Icons.ev_station_rounded,
-                          color: selectedIconColor,
-                        ),
-                        label: const Text('Sessions'),
-                      ),
-                      NavigationRailDestination(
-                        icon: const Icon(Icons.travel_explore_outlined),
-                        selectedIcon: Icon(
-                          Icons.travel_explore_rounded,
-                          color: selectedIconColor,
-                        ),
-                        label: const Text('Buzz'),
-                      ),
-                      NavigationRailDestination(
-                        icon: const Icon(Icons.alt_route_rounded),
-                        selectedIcon: Icon(
-                          Icons.alt_route_rounded,
-                          color: selectedIconColor,
-                        ),
-                        label: const Text('Trips'),
-                      ),
-                    ],
-                  ),
-                  VerticalDivider(width: 1, color: palette.border),
-                  Expanded(child: body),
-                ],
-              )
-            : body,
-        bottomNavigationBar: useRail
-            ? null
-            : NavigationBar(
-                height: 58,
-                selectedIndex: _tabIndex,
-                backgroundColor: palette.surface,
-                indicatorColor: SunvineColors.primary.withValues(alpha: 0.24),
-                onDestinationSelected: (i) => setState(() => _tabIndex = i),
-                destinations: [
-                  NavigationDestination(
-                    icon: const Icon(Icons.map_outlined),
-                    selectedIcon: Icon(
-                      Icons.map_rounded,
-                      color: selectedIconColor,
+                        VerticalDivider(width: 1, color: palette.border),
+                        Expanded(child: body),
+                      ],
+                    )
+                  : body,
+              bottomNavigationBar: (useRail || hideBar)
+                  ? null
+                  : SunvineBottomNavBar(
+                      currentIndex: _tabIndex,
+                      onTap: _selectTab,
                     ),
-                    label: 'Map',
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.account_balance_wallet_outlined),
-                    selectedIcon: Icon(
-                      Icons.account_balance_wallet_rounded,
-                      color: selectedIconColor,
-                    ),
-                    label: 'Wallet',
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.ev_station_outlined),
-                    selectedIcon: Icon(
-                      Icons.ev_station_rounded,
-                      color: selectedIconColor,
-                    ),
-                    label: 'Sessions',
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.travel_explore_outlined),
-                    selectedIcon: Icon(
-                      Icons.travel_explore_rounded,
-                      color: selectedIconColor,
-                    ),
-                    label: 'Buzz',
-                  ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.alt_route_rounded),
-                    selectedIcon: Icon(
-                      Icons.alt_route_rounded,
-                      color: selectedIconColor,
-                    ),
-                    label: 'Trips',
-                  ),
-                ],
-              ),
+            ),
+          );
+        },
       ),
     );
   }

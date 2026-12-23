@@ -4,6 +4,7 @@ import '../../../app/theme/app_tokens.dart';
 import '../../../core/network/sunvine_api_client.dart';
 import '../../../shared/widgets/sunvine_widgets.dart';
 import '../data/buzz_repository.dart';
+import 'widgets/buzz_post_card.dart';
 
 class BuzzScreen extends StatefulWidget {
   const BuzzScreen({super.key});
@@ -18,9 +19,9 @@ class _BuzzScreenState extends State<BuzzScreen> {
   bool _loading = true;
   String? _error;
   int _tagIndex = 0;
-  bool _comingSoonOnly = false;
   final Set<String> _savedIds = <String>{};
 
+  static const _filterLabels = ['All', 'New Hubs', 'EV Tips', 'Offers'];
   static const _tags = ['All', '#Sunvine', '#Trips', '#Offers'];
 
   @override
@@ -48,7 +49,6 @@ class _BuzzScreenState extends State<BuzzScreen> {
 
   List<BuzzPostModel> _filtered() {
     return _posts.where((p) {
-      if (_comingSoonOnly && !p.isComingSoon) return false;
       if (_tagIndex > 0 && p.tag != _tags[_tagIndex]) return false;
       return true;
     }).toList();
@@ -66,25 +66,23 @@ class _BuzzScreenState extends State<BuzzScreen> {
         child: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
-              child: Container(
-                width: double.infinity,
-                color: SunvineColors.navy,
-                padding: EdgeInsets.fromLTRB(16, topPad + 16, 16, 20),
-                child: const Column(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, topPad + 14, 16, 4),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Sunvine Buzz',
+                      'Buzz',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: p.textPrimary,
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
-                      'Official hub launches, offers & network updates',
-                      style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13),
+                      'Sunvine network updates & EV tips',
+                      style: TextStyle(color: p.textSecondary, fontSize: 13),
                     ),
                   ],
                 ),
@@ -93,29 +91,47 @@ class _BuzzScreenState extends State<BuzzScreen> {
             SliverToBoxAdapter(
               child: ResponsiveContent(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (var i = 0; i < _tags.length; i++)
-                            ChoiceChip(
-                              label: Text(_tags[i]),
-                              selected: _tagIndex == i,
-                              onSelected: (_) => setState(() => _tagIndex = i),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < _filterLabels.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          InkWell(
+                            onTap: () => setState(() => _tagIndex = i),
+                            borderRadius: BorderRadius.circular(999),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _tagIndex == i
+                                    ? p.chipSelectedBg
+                                    : p.surface,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: _tagIndex == i
+                                      ? p.chipSelectedBg
+                                      : p.border,
+                                ),
+                              ),
+                              child: Text(
+                                _filterLabels[i],
+                                style: TextStyle(
+                                  color: _tagIndex == i
+                                      ? p.chipSelectedFg
+                                      : p.textSecondary,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
-                          FilterChip(
-                            label: const Text('Coming Soon'),
-                            selected: _comingSoonOnly,
-                            onSelected: (v) =>
-                                setState(() => _comingSoonOnly = v),
                           ),
                         ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -151,96 +167,16 @@ class _BuzzScreenState extends State<BuzzScreen> {
                     final post = filtered[index];
                     final saved = _savedIds.contains(post.id);
                     return ResponsiveContent(
-                      child: Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        elevation: 0,
-                        color: p.surface,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            SunvineRadii.card,
-                          ),
-                          side: BorderSide(color: p.border),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: p.surfaceMuted,
-                                      borderRadius: BorderRadius.circular(
-                                        SunvineRadii.pill,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      post.tag,
-                                      style: TextStyle(
-                                        color: p.textPrimary,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                  if (post.isComingSoon) ...[
-                                    const SizedBox(width: 6),
-                                    const StatusBadge(
-                                      label: 'Coming Soon',
-                                      isSuccess: true,
-                                    ),
-                                  ],
-                                  const Spacer(),
-                                  Text(
-                                    post.timeAgoLabel,
-                                    style: TextStyle(
-                                      color: p.textSecondary,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    icon: Icon(
-                                      saved
-                                          ? Icons.bookmark_rounded
-                                          : Icons.bookmark_outline_rounded,
-                                      size: 20,
-                                    ),
-                                    onPressed: () => setState(() {
-                                      if (saved) {
-                                        _savedIds.remove(post.id);
-                                      } else {
-                                        _savedIds.add(post.id);
-                                      }
-                                    }),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                post.title,
-                                style: TextStyle(
-                                  color: p.textPrimary,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                post.summary,
-                                style: TextStyle(
-                                  color: p.textSecondary,
-                                  fontSize: 13,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      child: BuzzPostCard(
+                        post: post,
+                        saved: saved,
+                        onToggleSave: () => setState(() {
+                          if (saved) {
+                            _savedIds.remove(post.id);
+                          } else {
+                            _savedIds.add(post.id);
+                          }
+                        }),
                       ),
                     );
                   },

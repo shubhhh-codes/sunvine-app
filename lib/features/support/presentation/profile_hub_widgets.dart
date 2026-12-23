@@ -20,64 +20,96 @@ class ProfileHeaderBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
     final topPad = MediaQuery.of(context).padding.top;
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(16, topPad + 10, 16, 18),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            SunvineColors.greenHeaderStart,
-            SunvineColors.greenHeaderEnd,
-          ],
-        ),
-      ),
-      child: Row(
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, topPad + 10, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconButton(
-            onPressed: onBack,
-            icon: const Icon(
-              Icons.arrow_back_rounded,
-              color: SunvineColors.navy,
-            ),
-          ),
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: Colors.white,
-            child: Text(
-              name.characters.first.toUpperCase(),
-              style: const TextStyle(
-                color: SunvineColors.navy,
-                fontWeight: FontWeight.w800,
+          Row(
+            children: [
+              IconButton(
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                onPressed: onBack,
+                icon: Icon(Icons.arrow_back_rounded, color: p.textPrimary),
               ),
-            ),
+              const SizedBox(width: 8),
+              Text(
+                'Profile & Support',
+                style: TextStyle(
+                  color: p.textPrimary,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: p.border),
+            ),
+            child: Row(
               children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    color: SunvineColors.navy,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
+                const CircleAvatar(
+                  radius: 22,
+                  backgroundColor: SunvineColors.navy,
+                  child: Icon(
+                    Icons.person_outline_rounded,
+                    color: SunvineColors.primary,
+                    size: 22,
                   ),
                 ),
-                Text(
-                  phone,
-                  style: const TextStyle(
-                    color: SunvineColors.textSecondary,
-                    fontSize: 12,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: TextStyle(
+                          color: p.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        phone,
+                        style: TextStyle(
+                          color: p.textSecondary,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                OutlinedButton(
+                  onPressed: busy ? null : onEditName,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: p.textPrimary,
+                    side: BorderSide(color: p.border),
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
+                  ),
+                  child: const Text(
+                    'Edit',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
-          IconButton(
-            onPressed: busy ? null : onEditName,
-            icon: const Icon(Icons.edit_outlined, color: SunvineColors.navy),
           ),
         ],
       ),

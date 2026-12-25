@@ -28,7 +28,10 @@ class ReceiptFormatter {
 
   static String toHtml(SessionReceiptModel r) {
     final station = _esc('${r.stationName} (${r.ocppIdentity})');
-    final receiptNo = _esc(r.receiptNumber ?? r.sessionId.substring(0, 8));
+    final fallbackId = r.sessionId.length > 8
+        ? r.sessionId.substring(0, 8)
+        : r.sessionId;
+    final receiptNo = _esc(r.receiptNumber ?? fallbackId);
     return '''
 <!doctype html>
 <html>

@@ -244,7 +244,9 @@ class _SessionsScreenState extends State<SessionsScreen> {
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    'Energy: ${kwh.toStringAsFixed(2)} kWh${s.stopReason != null ? ' • ${s.stopReason}' : ''}',
+                                    s.status == 'PROVISIONAL_REVIEW'
+                                        ? 'Provisional — Under Finance review${s.stopReason != null ? ' • ${s.stopReason}' : ''}'
+                                        : 'Energy: ${kwh.toStringAsFixed(2)} kWh${s.stopReason != null ? ' • ${s.stopReason}' : ''}',
                                     style: TextStyle(
                                       color: p.textSecondary,
                                       fontSize: 13,

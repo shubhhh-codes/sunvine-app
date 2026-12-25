@@ -53,6 +53,8 @@ class _QrDetectedContent extends StatefulWidget {
 
 class _QrDetectedContentState extends State<_QrDetectedContent> {
   bool _starting = false;
+  bool _uncertainStart = false;
+  String? _pendingKey;
   String? _actionError;
 
   @override
@@ -63,10 +65,13 @@ class _QrDetectedContentState extends State<_QrDetectedContent> {
         connector != null &&
         connector.isOnline &&
         connector.status == 'Available' &&
-        !_starting;
+        !_starting &&
+        !_uncertainStart;
 
     final buttonLabel = _starting
         ? 'Starting...'
+        : _uncertainStart
+        ? 'Check Sessions Before Retry'
         : connector == null
         ? 'Unavailable'
         : !connector.isOnline
@@ -187,8 +192,12 @@ class _QrDetectedContentState extends State<_QrDetectedContent> {
                             _actionError = null;
                           });
                           try {
+                            _pendingKey ??= widget.repo.newIdempotencyKey(
+                              'start',
+                            );
                             final session = await widget.repo.startSession(
                               connector.connectorId,
+                              idempotencyKey: _pendingKey,
                             );
                             if (!context.mounted) return;
                             Navigator.of(context).pop();
@@ -201,9 +210,16 @@ class _QrDetectedContentState extends State<_QrDetectedContent> {
                             );
                           } on SunvineApiException catch (err) {
                             if (!mounted) return;
+                            final uncertain =
+                                err.statusCode == 0 ||
+                                err.code == 'REQUEST_TIMEOUT' ||
+                                err.code == 'START_DISPATCH_UNCERTAIN';
                             setState(() {
                               _starting = false;
-                              _actionError = err.message;
+                              _uncertainStart = uncertain;
+                              _actionError = uncertain
+                                  ? 'Start confirmation timed out. Open Sessions to verify before retrying.'
+                                  : err.message;
                             });
                           }
                         }

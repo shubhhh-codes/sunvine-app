@@ -146,6 +146,13 @@ class StationsRepository {
         ? 'Nearby'
         : '${(distMeters / 1000).toStringAsFixed(1)}km away';
 
+    final ratePaise = (json['energy_rate_paise_per_kwh'] as num?)?.toInt();
+    final priceLabel = !isSunvine
+        ? 'Directions Only'
+        : ratePaise != null
+        ? '₹${(ratePaise / 100).toStringAsFixed(2)}/kWh'
+        : 'Tariff at station';
+
     return PrototypeStation(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? 'EV Charging Station',
@@ -155,35 +162,38 @@ class StationsRepository {
       connectors: connectors.isEmpty
           ? const ['Public']
           : connectors
-                .map((c) => c['connectorType']?.toString() ?? 'CCS2')
+                .map((c) => c['connectorType']?.toString() ?? 'Unknown')
                 .toSet()
                 .toList(),
       status: !isSunvine
-          ? StationStatus.available
+          ? StationStatus.offline
           : (freeCount > 0 ? StationStatus.available : StationStatus.offline),
       freePorts: freeCount,
       totalPorts: connectors.length,
       maxKw: maxKw,
-      pricePerKwh: isSunvine ? '₹18.00/kWh' : 'Directions Only',
-      etaMinutes: 10,
-      open247: true,
+      pricePerKwh: priceLabel,
+      etaMinutes: 0,
+      open247: false,
       isSunvineOwned: isSunvine,
       latitude: (json['latitude'] as num?)?.toDouble() ?? 0,
       longitude: (json['longitude'] as num?)?.toDouble() ?? 0,
       logoUrl: _cleanLogoUrl(json['logo_url'] ?? json['logoUrl']),
-      chargers: connectors
-          .map(
-            (c) => PrototypeCharger(
-              name: 'Gun #${c['connectorIndex'] ?? 1}',
-              type: 'DC',
-              powerKw: '${c['maxKw'] ?? 60}kW',
-              pricePerKwh: isSunvine ? '₹18.00/kWh' : 'Public',
-              connectorType: c['connectorType']?.toString() ?? 'CCS2',
-              lastUsed: c['chargerOnline'] == true ? 'Online' : 'Offline',
-              compatible: true,
-            ),
-          )
-          .toList(),
+      chargers: connectors.map((c) {
+        final kw = (c['maxKw'] as num?)?.toInt() ?? 0;
+        final cType = c['connectorType']?.toString() ?? 'Unknown';
+        final powerKind = cType.toUpperCase().contains('CCS') || kw >= 22
+            ? 'DC'
+            : 'AC';
+        return PrototypeCharger(
+          name: 'Gun #${c['connectorIndex'] ?? 1}',
+          type: powerKind,
+          powerKw: kw > 0 ? '${kw}kW' : '—',
+          pricePerKwh: isSunvine ? priceLabel : 'Public',
+          connectorType: cType,
+          lastUsed: c['chargerOnline'] == true ? 'Online' : 'Offline',
+          compatible: isSunvine,
+        );
+      }).toList(),
     );
   }
 

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/platform/sunvine_platform_bridge.dart';
 import '../../../../shared/widgets/sunvine_widgets.dart';
+import '../../../charging/presentation/qr_scanner_screen.dart';
 import '../../data/prototype_stations.dart';
 import '../widgets/station_detail_bottom_bar.dart';
 import '../widgets/station_detail_tabs.dart';
@@ -96,10 +97,8 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
           ),
           StationDetailBottomBar(
             isSunvineOwned: widget.station.isSunvineOwned,
-            onStart: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Scan charger QR to start charging.'),
-              ),
+            onStart: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const QrScannerScreen()),
             ),
             onDirections: () => Navigator.of(context).pop(true),
           ),
@@ -236,8 +235,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               Expanded(
                 child: Text(
                   widget.station.isSunvineOwned
-                      ? '${widget.station.distanceKm} away • ${widget.station.open247 ? 'Open 24 hours' : 'Check hours'}'
-                      : '${widget.station.distanceKm} away • Public Station (Directions only)',
+                      ? (widget.station.open247
+                            ? '${widget.station.distanceKm} • Open 24 hours'
+                            : widget.station.distanceKm)
+                      : '${widget.station.distanceKm} • Public Station (Directions only)',
                   style: TextStyle(
                     color: p.textPrimary,
                     fontSize: 13,

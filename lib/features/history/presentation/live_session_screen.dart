@@ -16,20 +16,29 @@ class LiveSessionScreen extends StatefulWidget {
   State<LiveSessionScreen> createState() => _LiveSessionScreenState();
 }
 
-class _LiveSessionScreenState extends State<LiveSessionScreen> {
+class _LiveSessionScreenState extends State<LiveSessionScreen>
+    with WidgetsBindingObserver {
   final ChargingRepository _repo = ChargingRepository();
   SessionReceiptModel? _receipt;
   Timer? _pollTimer;
   bool _loading = true;
   bool _stopping = false;
   bool _fetchingReceipt = false;
+  bool _appForeground = true;
   String? _errorText;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _fetchReceipt();
+    _startPolling();
+  }
+
+  void _startPolling() {
+    _pollTimer?.cancel();
     _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!_appForeground) return;
       if (_receipt == null || _receipt!.isActiveLike) {
         _fetchReceipt();
       } else {
@@ -39,7 +48,16 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appForeground = state == AppLifecycleState.resumed;
+    if (_appForeground && (_receipt == null || _receipt!.isActiveLike)) {
+      _fetchReceipt();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pollTimer?.cancel();
     super.dispose();
   }
@@ -123,7 +141,16 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
   Widget build(BuildContext context) {
     final r = _receipt;
     return Scaffold(
-      appBar: AppBar(title: const Text('Charging Session')),
+      appBar: AppBar(
+        title: const Text('Charging Session'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh status',
+            onPressed: _fetchReceipt,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -146,18 +173,22 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
                       receipt: r,
                       subtitle: _statusSubtitle(r),
                     ),
+                    if (r.status == 'PROVISIONAL_REVIEW') ...[
+                      const SizedBox(height: 12),
+                      const ProvisionalReviewBanner(),
+                    ],
                     const SizedBox(height: 12),
                     Row(
                       children: [
                         Expanded(
-                          child: _SessionMetricCard(
+                          child: SessionMetricCard(
                             label: 'Held Balance',
                             value: '₹${(r.heldPaise / 100).toStringAsFixed(2)}',
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: _SessionMetricCard(
+                          child: SessionMetricCard(
                             label: 'Tariff Rate',
                             value:
                                 '₹${(r.ratePaisePerKwh / 100).toStringAsFixed(2)}/kWh',
@@ -251,41 +282,6 @@ class _LiveSessionScreenState extends State<LiveSessionScreen> {
                   ],
                 ),
               ),
-      ),
-    );
-  }
-}
-
-class _SessionMetricCard extends StatelessWidget {
-  const _SessionMetricCard({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = SunvinePalette.of(context);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: p.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: TextStyle(color: p.textSecondary, fontSize: 12)),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: TextStyle(
-              color: p.textPrimary,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
       ),
     );
   }

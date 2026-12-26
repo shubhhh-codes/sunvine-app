@@ -125,7 +125,7 @@ class MapDiscoveryController extends ChangeNotifier {
     _stationsError = null;
     notifyListeners();
     try {
-      final remote = await StationsRepository().fetchStations(
+      final remote = await StationsRepository().fetchStationsForViewport(
         lat: lat ?? _userLocation?.latitude,
         lng: lng ?? _userLocation?.longitude,
         minLat: minLat,

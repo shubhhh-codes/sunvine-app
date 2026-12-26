@@ -48,6 +48,7 @@ class StationsRepository {
     double? maxLat,
     double? minLng,
     double? maxLng,
+    int? limit,
     bool sunvineOnly = false,
   }) async {
     final params = <String>[];
@@ -61,6 +62,9 @@ class StationsRepository {
       params.add('minLng=$minLng');
       params.add('maxLng=$maxLng');
     }
+    if (limit != null) {
+      params.add('limit=$limit');
+    }
     if (sunvineOnly) {
       params.add('sunvineOnly=true');
     }
@@ -68,6 +72,87 @@ class StationsRepository {
     final res = await _api.getJson('/v1/stations$query');
     final list = res['stations'] as List<dynamic>? ?? const [];
     return list.whereType<Map<String, dynamic>>().map(_mapStation).toList();
+  }
+
+  /// Fetches stations across wide multi-state/All-India viewports by querying
+  /// regional sub-bounds in parallel so per-query backend caps do not hide
+  /// distant states like Gujarat, Odisha, or South India.
+  Future<List<PrototypeStation>> fetchStationsForViewport({
+    double? lat,
+    double? lng,
+    double? minLat,
+    double? maxLat,
+    double? minLng,
+    double? maxLng,
+    bool sunvineOnly = false,
+  }) async {
+    if (minLat == null || maxLat == null || minLng == null || maxLng == null) {
+      return fetchStations(
+        lat: lat,
+        lng: lng,
+        limit: 500,
+        sunvineOnly: sunvineOnly,
+      );
+    }
+    final latSpan = (maxLat - minLat).abs();
+    final lngSpan = (maxLng - minLng).abs();
+    if (latSpan <= 6.0 && lngSpan <= 6.0) {
+      return fetchStations(
+        lat: lat,
+        lng: lng,
+        minLat: minLat,
+        maxLat: maxLat,
+        minLng: minLng,
+        maxLng: maxLng,
+        limit: 500,
+        sunvineOnly: sunvineOnly,
+      );
+    }
+
+    final rows = latSpan > 14.0 ? 4 : 3;
+    final cols = lngSpan > 14.0 ? 4 : 3;
+    final dLat = latSpan / rows;
+    final dLng = lngSpan / cols;
+    final futures = <Future<List<PrototypeStation>>>[];
+    for (var r = 0; r < rows; r++) {
+      final cMinLat = minLat + r * dLat;
+      final cMaxLat = cMinLat + dLat;
+      for (var c = 0; c < cols; c++) {
+        final cMinLng = minLng + c * dLng;
+        final cMaxLng = cMinLng + dLng;
+        futures.add(
+          fetchStations(
+            lat: (cMinLat + cMaxLat) / 2,
+            lng: (cMinLng + cMaxLng) / 2,
+            minLat: cMinLat,
+            maxLat: cMaxLat,
+            minLng: cMinLng,
+            maxLng: cMaxLng,
+            limit: 300,
+            sunvineOnly: sunvineOnly,
+          ).catchError((_) => const <PrototypeStation>[]),
+        );
+      }
+    }
+    final batches = await Future.wait(futures);
+    final byId = <String, PrototypeStation>{};
+    for (final batch in batches) {
+      for (final s in batch) {
+        byId.putIfAbsent(s.id, () => s);
+      }
+    }
+    if (byId.isEmpty) {
+      return fetchStations(
+        lat: lat,
+        lng: lng,
+        minLat: minLat,
+        maxLat: maxLat,
+        minLng: minLng,
+        maxLng: maxLng,
+        sunvineOnly: sunvineOnly,
+      );
+    }
+    return byId.values.toList();
   }
 
   Future<List<PlaceSuggestionModel>> autocompletePlaces(

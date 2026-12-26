@@ -80,4 +80,35 @@ void main() {
     expect(controller.filteredStations.first.distanceKm, '3.4km away');
     expect(controller.filteredStations.first.etaMinutes, 7);
   });
+
+  test('keeps distant state clusters separate at Pan-India zoom', () {
+    final indiaStations = [
+      prototypeStations.first,
+      prototypeStations.first.copyWith(distanceKm: '—'),
+    ];
+    final odisha = PrototypeStation(
+      id: 'od-1',
+      name: 'Bhubaneswar Hub',
+      address: 'Master Canteen',
+      fullAddress: 'Bhubaneswar, Odisha',
+      distanceKm: '—',
+      connectors: const ['CCS2'],
+      status: StationStatus.available,
+      freePorts: 2,
+      totalPorts: 2,
+      maxKw: 60,
+      pricePerKwh: '₹18/kWh',
+      etaMinutes: 0,
+      open247: true,
+      isSunvineOwned: false,
+      latitude: 20.2961,
+      longitude: 85.8245,
+      chargers: const [],
+    );
+    final items = clusterStations(
+      stations: [...indiaStations, odisha],
+      zoom: 4.8,
+    );
+    expect(items.length, 2);
+  });
 }

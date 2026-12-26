@@ -36,7 +36,7 @@ class MapLayoutInfo {
       );
     }
     if (isTabletop) return const EdgeInsets.all(16);
-    return EdgeInsets.fromLTRB(16, viewPadding.top + 110, 16, 170);
+    return EdgeInsets.fromLTRB(16, viewPadding.top + 110, 16, 84);
   }
 
   static MapLayoutInfo of(BuildContext context) {

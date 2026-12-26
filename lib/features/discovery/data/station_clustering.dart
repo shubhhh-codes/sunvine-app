@@ -71,11 +71,16 @@ List<MapClusterItem> clusterStations({
 
     final aCluster = groups[a].length > 1;
     final bCluster = groups[b].length > 1;
+    final isFarZoom = zoom < 7.0;
     if (aCluster && bCluster) {
-      return dxDp < 58.0 && dyDp < 30.0;
+      return isFarZoom
+          ? (dxDp < 44.0 && dyDp < 24.0)
+          : (dxDp < 58.0 && dyDp < 30.0);
     }
     if (aCluster || bCluster) {
-      return dxDp < 34.0 && dyDp < 22.0;
+      return isFarZoom
+          ? (dxDp < 28.0 && dyDp < 18.0)
+          : (dxDp < 34.0 && dyDp < 22.0);
     }
     return dxDp < 16.0 && dyDp < 16.0;
   }

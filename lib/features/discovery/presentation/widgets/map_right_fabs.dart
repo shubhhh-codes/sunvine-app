@@ -3,6 +3,123 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../charging/presentation/qr_scanner_screen.dart';
 
+class MapFloatingActionRow extends StatelessWidget {
+  const MapFloatingActionRow({
+    required this.onLocateTap,
+    required this.onListTap,
+    super.key,
+  });
+
+  final VoidCallback onLocateTap;
+  final VoidCallback onListTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SunvinePalette.of(context);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Material(
+          color: SunvineColors.navy,
+          borderRadius: BorderRadius.circular(999),
+          elevation: 4,
+          shadowColor: const Color(0x30000712),
+          child: InkWell(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const QrScannerScreen()),
+            ),
+            borderRadius: BorderRadius.circular(999),
+            child: const Padding(
+              padding: EdgeInsets.fromLTRB(16, 11, 14, 11),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Charge now',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Icon(
+                    Icons.qr_code_scanner_rounded,
+                    color: SunvineColors.primary,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _CircleMapAction(
+              icon: Icons.my_location_rounded,
+              background: palette.surface,
+              foreground: palette.textPrimary,
+              borderColor: palette.border,
+              tooltip: 'My location',
+              onTap: onLocateTap,
+            ),
+            const SizedBox(width: 8),
+            _CircleMapAction(
+              icon: Icons.format_list_bulleted_rounded,
+              background: palette.surface,
+              foreground: palette.textPrimary,
+              borderColor: palette.border,
+              tooltip: 'Station list',
+              onTap: onListTap,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _CircleMapAction extends StatelessWidget {
+  const _CircleMapAction({
+    required this.icon,
+    required this.background,
+    required this.foreground,
+    required this.borderColor,
+    required this.onTap,
+    required this.tooltip,
+  });
+
+  final IconData icon;
+  final Color background;
+  final Color foreground;
+  final Color borderColor;
+  final VoidCallback onTap;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: background,
+        shape: CircleBorder(side: BorderSide(color: borderColor)),
+        elevation: 3,
+        shadowColor: const Color(0x18000712),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: Icon(icon, color: foreground, size: 20),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class MapRightFabs extends StatelessWidget {
   const MapRightFabs({
     required this.onLocateTap,
@@ -45,16 +162,19 @@ class MapRightFabs extends StatelessWidget {
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const QrScannerScreen()),
           ),
-          backgroundColor: SunvineColors.primary,
-          foregroundColor: SunvineColors.navy,
+          backgroundColor: SunvineColors.navy,
+          foregroundColor: Colors.white,
           elevation: 4,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(28),
           ),
-          icon: const Icon(Icons.qr_code_scanner_rounded),
+          icon: const Icon(
+            Icons.qr_code_scanner_rounded,
+            color: SunvineColors.primary,
+          ),
           label: const Text(
-            'Scan & Charge',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+            'Charge now',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
           ),
         ),
       ],
@@ -84,7 +204,7 @@ class MapActionButton extends StatelessWidget {
       color: background,
       borderRadius: BorderRadius.circular(14),
       elevation: 3,
-      shadowColor: const Color(0x220D1B3E),
+      shadowColor: const Color(0x18000712),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),

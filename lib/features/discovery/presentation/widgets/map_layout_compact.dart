@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/theme/app_tokens.dart';
+import '../../../charging/presentation/qr_scanner_screen.dart';
 import '../../data/prototype_stations.dart';
 import '../controllers/map_discovery_controller.dart';
+import 'map_home_controls.dart';
 import 'map_home_overlays.dart';
-import 'map_right_fabs.dart';
+import 'nawgati_station_preview_card.dart';
 import 'nearby_stations_list.dart';
-import 'station_carousel_sheet.dart';
 
 class MapLayoutCompact extends StatelessWidget {
   const MapLayoutCompact({
@@ -21,6 +23,7 @@ class MapLayoutCompact extends StatelessWidget {
     required this.onOpenStation,
     required this.onNavigateStation,
     required this.floatingSnackbar,
+    this.onSearchTap,
     this.onSheetExpandChanged,
     super.key,
   });
@@ -37,24 +40,33 @@ class MapLayoutCompact extends StatelessWidget {
   final ValueChanged<PrototypeStation> onOpenStation;
   final ValueChanged<PrototypeStation> onNavigateStation;
   final Widget? floatingSnackbar;
+  final VoidCallback? onSearchTap;
   final ValueChanged<bool>? onSheetExpandChanged;
 
   @override
   Widget build(BuildContext context) {
+    final p = SunvinePalette.of(context);
     final pad = MediaQuery.paddingOf(context);
+    final stage = discovery.flowStage;
+
+    if (stage == MapFlowStage.list) {
+      return NearbyStationsListView(
+        stations: filteredStations,
+        mapWidget: mapWidget,
+        onBack: discovery.popFlowStage,
+        onOpenStation: onSelectStation,
+        onNavigateStation: onNavigateStation,
+      );
+    }
+
+    final selectedStation = filteredStations
+        .where((s) => s.id == discovery.selectedStationId)
+        .firstOrNull;
 
     return Stack(
       children: [
-        if (discovery.isListView)
-          NearbyStationsListView(
-            stations: filteredStations,
-            onBack: () => discovery.setListView(false),
-            onOpenStation: onOpenStation,
-            onNavigateStation: onNavigateStation,
-          )
-        else
-          mapWidget,
-        if (!discovery.isListView && !isNavigating)
+        mapWidget,
+        if (stage == MapFlowStage.home && !isNavigating) ...[
           Positioned(
             top: 0,
             left: 0,
@@ -71,53 +83,113 @@ class MapLayoutCompact extends StatelessWidget {
               onToggleAvailable: discovery.toggleAvailable,
               onToggleFast: discovery.toggleFast,
               onToggleSunvineOwned: discovery.toggleSunvineOwned,
+              onSearchTap: onSearchTap,
             ),
           ),
-        if (!discovery.isListView && !isNavigating)
-          ValueListenableBuilder<double>(
-            valueListenable: peekHeightNotifier,
-            builder: (context, peekHeight, child) => Positioned(
-              right: pad.right + 16,
-              bottom: peekHeight + 12,
-              child: child!,
-            ),
-            child: MapRightFabs(
-              onLocateTap: onLocateTap,
-              onListTap: () => discovery.setListView(true),
+          Positioned(
+            left: pad.left + 16,
+            right: pad.right + 16,
+            bottom: 86,
+            child: Row(
+              children: [
+                const SizedBox(width: 44),
+                Expanded(
+                  child: Center(
+                    child: ChargeNowPill(
+                      onTap: () {
+                        discovery.openListStage();
+                        if (discovery.allStations.isEmpty) {
+                          discovery.loadRemoteStations(
+                            lat: discovery.cameraTarget.latitude,
+                            lng: discovery.cameraTarget.longitude,
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    MapCircleBtn(
+                      icon: Icons.qr_code_scanner_rounded,
+                      tooltip: 'Scan QR',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const QrScannerScreen(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    MapCircleBtn(
+                      icon: Icons.my_location_rounded,
+                      tooltip: 'My location',
+                      onTap: onLocateTap,
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-        if (!discovery.isListView &&
-            !isNavigating &&
-            filteredStations.isNotEmpty)
-          StationCarouselSheet(
-            stations: filteredStations,
-            selectedStationId: discovery.selectedStationId,
-            sheetHeightNotifier: sheetHeightNotifier,
-            peekHeightNotifier: peekHeightNotifier,
-            onPageChanged: onPageChanged,
-            onSelectStation: onSelectStation,
-            onOpenStation: onOpenStation,
-            onNavigateStation: onNavigateStation,
-            onExpandChanged: onSheetExpandChanged,
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: DockedSearchCard(onTap: onSearchTap),
           ),
-        if (floatingSnackbar != null)
-          ValueListenableBuilder<double>(
-            valueListenable: sheetHeightNotifier,
-            builder: (context, sheetHeight, child) => Positioned(
+        ],
+        if (stage == MapFlowStage.detail && !isNavigating) ...[
+          Positioned(
+            top: pad.top + 10,
+            left: 14,
+            child: MapCircleBtn(
+              icon: Icons.arrow_back_rounded,
+              tooltip: 'Back',
+              onTap: discovery.popFlowStage,
+            ),
+          ),
+          if (selectedStation != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: NawgatiStationPreviewCard(
+                station: selectedStation,
+                onTapCard: () => onOpenStation(selectedStation),
+                onDirections: () => onNavigateStation(selectedStation),
+                onStartCharging: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const QrScannerScreen(),
+                  ),
+                ),
+              ),
+            )
+          else
+            Positioned(
               left: 16,
               right: 16,
-              bottom: (discovery.isListView || filteredStations.isEmpty)
-                  ? 16
-                  : sheetHeight + 12,
-              child: Center(child: child!),
+              bottom: 16,
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: p.border),
+                ),
+                child: Text(
+                  'No station selected.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: p.textSecondary),
+                ),
+              ),
             ),
-            child: floatingSnackbar,
-          ),
-        if (discovery.isListView)
+        ],
+        if (floatingSnackbar != null)
           Positioned(
-            right: pad.right + 16,
-            bottom: 16,
-            child: MapBackToMapFab(onTap: () => discovery.setListView(false)),
+            left: 16,
+            right: 16,
+            bottom: stage == MapFlowStage.home ? 86 : 190,
+            child: Center(child: floatingSnackbar!),
           ),
       ],
     );

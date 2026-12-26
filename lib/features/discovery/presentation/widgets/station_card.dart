@@ -54,21 +54,11 @@ class StationCardFull extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _StationCoreContent(station: station, showEta: true),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              for (final charger in station.chargers)
-                StationConnectorChip(
-                  type: charger.type,
-                  powerKw: charger.powerKw,
-                ),
-            ],
-          ),
           const SizedBox(height: 12),
           StationCardActions(
-            canStart: station.status != StationStatus.offline,
+            canStart:
+                station.isSunvineOwned &&
+                station.status != StationStatus.offline,
             onNavigate: onNavigate,
             onStart: onStart ?? onTap,
           ),
@@ -126,11 +116,13 @@ class _StationCoreContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = SunvinePalette.of(context);
-    final (statusColor, statusLabel) = switch (station.status) {
-      StationStatus.available => (SunvineColors.success, 'Available'),
-      StationStatus.busy => (const Color(0xFFF97316), 'Busy'),
-      StationStatus.offline => (palette.textSecondary, 'Offline'),
-    };
+    final (statusColor, statusLabel) = !station.isSunvineOwned
+        ? (SunvineColors.electricBlue, 'Public')
+        : switch (station.status) {
+            StationStatus.available => (SunvineColors.success, 'Available'),
+            StationStatus.busy => (const Color(0xFFF97316), 'Busy'),
+            StationStatus.offline => (palette.textSecondary, 'Offline'),
+          };
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

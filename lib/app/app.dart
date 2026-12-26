@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/network/sunvine_api_client.dart';
 import '../core/security/app_integrity_guard.dart';
 import '../features/auth/data/auth_session_store.dart';
+import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/onboarding_screen.dart';
 import '../features/home/presentation/root_shell.dart';
 import 'config/app_environment.dart';
@@ -24,9 +26,37 @@ class SunvineApp extends StatefulWidget {
 
 class _SunvineAppState extends State<SunvineApp> {
   final SunvineThemeController _themeController = SunvineThemeController();
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  bool _handlingUnauthorized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    SunvineApiClient.onUnauthorized = _handleUnauthorized;
+  }
+
+  Future<void> _handleUnauthorized() async {
+    if (_handlingUnauthorized) return;
+    _handlingUnauthorized = true;
+    try {
+      await widget.sessionStore.clearSession();
+      final nav = _navigatorKey.currentState;
+      if (nav != null) {
+        nav.pushAndRemoveUntil(
+          MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+          (_) => false,
+        );
+      }
+    } finally {
+      _handlingUnauthorized = false;
+    }
+  }
 
   @override
   void dispose() {
+    if (SunvineApiClient.onUnauthorized == _handleUnauthorized) {
+      SunvineApiClient.onUnauthorized = null;
+    }
     _themeController.dispose();
     super.dispose();
   }
@@ -38,6 +68,7 @@ class _SunvineAppState extends State<SunvineApp> {
       child: ValueListenableBuilder<ThemeMode>(
         valueListenable: _themeController,
         builder: (context, mode, _) => MaterialApp(
+          navigatorKey: _navigatorKey,
           title: 'Sunvine EV',
           debugShowCheckedModeBanner:
               widget.environment != AppEnvironment.production,

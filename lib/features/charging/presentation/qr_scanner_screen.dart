@@ -5,7 +5,9 @@ import '../../../app/theme/app_tokens.dart';
 import 'qr_scanner_sheets.dart';
 
 class QrScannerScreen extends StatefulWidget {
-  const QrScannerScreen({super.key});
+  const QrScannerScreen({this.initialQrCode, super.key});
+
+  final String? initialQrCode;
 
   @override
   State<QrScannerScreen> createState() => _QrScannerScreenState();
@@ -17,6 +19,17 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   );
   bool _handled = false;
   bool _torchOn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialQrCode;
+    if (initial != null && initial.trim().isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onCodeCaptured(initial.trim());
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -157,7 +170,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
           Positioned(
             left: 20,
             right: 20,
-            bottom: 32,
+            bottom: MediaQuery.paddingOf(context).bottom + 20,
             child: Column(
               children: [
                 const Text(
@@ -177,16 +190,13 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: SunvineColors.primary,
                       foregroundColor: SunvineColors.navy,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          SunvineRadii.button,
-                        ),
-                      ),
+                      elevation: 0,
+                      shape: const StadiumBorder(),
                     ),
                     onPressed: _openManualEntry,
                     icon: const Icon(Icons.keyboard_rounded),
                     label: const Text(
-                      'Enter Charger Code / Demo QR',
+                      'Enter Charger Code',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),

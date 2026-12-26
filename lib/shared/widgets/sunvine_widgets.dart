@@ -57,10 +57,8 @@ class PrimaryButton extends StatelessWidget {
           backgroundColor: backgroundColor,
           foregroundColor: foregroundColor,
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(SunvineRadii.button),
-          ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
         child: Text(label),
       ),
@@ -93,7 +91,7 @@ class FilterChipPill extends StatelessWidget {
       color: bg,
       borderRadius: BorderRadius.circular(SunvineRadii.pill),
       elevation: selected ? 0 : 2,
-      shadowColor: const Color(0x180D1B3E),
+      shadowColor: const Color(0x14000712),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(SunvineRadii.pill),

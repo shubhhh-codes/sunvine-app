@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_tokens.dart';
+import '../../../../core/platform/sunvine_platform_bridge.dart';
 import '../../../../shared/widgets/sunvine_widgets.dart';
+import '../../../charging/presentation/qr_scanner_screen.dart';
 import '../../data/prototype_stations.dart';
+import '../widgets/station_detail_bottom_bar.dart';
 import '../widgets/station_detail_tabs.dart';
 
 class StationDetailScreen extends StatefulWidget {
@@ -34,7 +37,40 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                     const SizedBox(height: 12),
                     _buildTabBar(),
                     if (_tabIndex == 0)
-                      StationChargerTab(chargers: widget.station.chargers),
+                      widget.station.chargers.isEmpty
+                          ? Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: SunvinePalette.of(context).surface,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: SunvinePalette.of(context).border,
+                                  ),
+                                ),
+                                child: Text(
+                                  widget.station.isSunvineOwned
+                                      ? 'Charger gun details are loading.'
+                                      : 'External public station — live connector telemetry is not available. Use Directions below to navigate via Google Maps.',
+                                  style: TextStyle(
+                                    color: SunvinePalette.of(context)
+                                        .textSecondary,
+                                    fontSize: 13.5,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Column(
+                              children: [
+                                StationChargerTab(
+                                  chargers: widget.station.chargers,
+                                ),
+                                const StationAmenitiesGrid(),
+                              ],
+                            ),
                     if (_tabIndex == 1)
                       StationDetailsTab(
                         fullAddress: widget.station.fullAddress,
@@ -59,55 +95,12 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               ),
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: Row(
-                children: [
-                  if (widget.station.isSunvineOwned) ...[
-                    Expanded(
-                      child: PrimaryButton(
-                        label: 'Start Charging (Prototype)',
-                        onPressed: () => ScaffoldMessenger.of(context)
-                            .showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Prototype: Select connector gun to simulate charge start.',
-                                ),
-                              ),
-                            ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    SizedBox(
-                      height: 52,
-                      child: FilledButton.icon(
-                        onPressed: () => Navigator.of(context).pop(true),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: SunvineColors.navy,
-                          foregroundColor: SunvineColors.primary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        icon: const Icon(Icons.navigation_rounded, size: 18),
-                        label: const Text(
-                          'Go',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                  ] else
-                    Expanded(
-                      child: PrimaryButton(
-                        label: 'Navigate to Station',
-                        onPressed: () => Navigator.of(context).pop(true),
-                      ),
-                    ),
-                ],
-              ),
+          StationDetailBottomBar(
+            isSunvineOwned: widget.station.isSunvineOwned,
+            onStart: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const QrScannerScreen()),
             ),
+            onDirections: () => Navigator.of(context).pop(true),
           ),
         ],
       ),
@@ -115,58 +108,95 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   }
 
   Widget _buildTopBanner(BuildContext context) {
+    final p = SunvinePalette.of(context);
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF0D1B3E), Color(0xFF1E3A8A)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
+      color: p.surface,
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  StationCircleIconButton(
-                    icon: Icons.arrow_back_rounded,
-                    onTap: () => Navigator.of(context).pop(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: SizedBox(
+            height: 164,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  height: 144,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: SunvineColors.navy,
+                    borderRadius: BorderRadius.circular(18),
                   ),
-                  const Spacer(),
-                  StationCircleIconButton(
-                    icon: Icons.share_rounded,
-                    onTap: () {},
+                  child: Stack(
+                    children: [
+                      Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.ev_station_rounded,
+                              color: SunvineColors.primary,
+                              size: 40,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              widget.station.isSunvineOwned
+                                  ? 'Sunvine Network Charger'
+                                  : 'Public EV Station (Discovery)',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Positioned(
+                        top: 10,
+                        left: 10,
+                        child: StationCircleIconButton(
+                          icon: Icons.arrow_back_rounded,
+                          onTap: () => Navigator.of(context).pop(),
+                        ),
+                      ),
+                      Positioned(
+                        top: 10,
+                        right: 10,
+                        child: StationCircleIconButton(
+                          icon: Icons.share_rounded,
+                          onTap: () => SunvinePlatformBridge.shareText(
+                            widget.station.name,
+                            '${widget.station.name}\n${widget.station.fullAddress}\nhttps://www.google.com/maps/search/?api=1&query=${widget.station.latitude},${widget.station.longitude}',
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  StationCircleIconButton(
-                    icon: Icons.bookmark_border_rounded,
-                    onTap: () {},
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                widget.station.isSunvineOwned
-                    ? 'Sunvine Network Charger'
-                    : 'Partner Discovery Station',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
                 ),
-              ),
-              const SizedBox(height: 2),
-              const Text(
-                'Tap-to-charge & live tariff snapshot',
-                style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 12),
-              ),
-            ],
+                Positioned(
+                  left: 14,
+                  bottom: 0,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: SunvineColors.navy,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: p.surface, width: 2.5),
+                    ),
+                    child: Icon(
+                      widget.station.isSunvineOwned
+                          ? Icons.bolt_rounded
+                          : Icons.ev_station_rounded,
+                      color: SunvineColors.primary,
+                      size: 24,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -174,76 +204,54 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
   }
 
   Widget _buildStationSummary() {
+    final p = SunvinePalette.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            widget.station.name,
+            style: TextStyle(
+              color: p.textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 6),
           Row(
             children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: widget.station.isSunvineOwned
+                      ? SunvineColors.primary
+                      : SunvineColors.electricBlue,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  widget.station.name,
+                  widget.station.isSunvineOwned
+                      ? (widget.station.open247
+                            ? '${widget.station.distanceKm} • Open 24 hours'
+                            : widget.station.distanceKm)
+                      : '${widget.station.distanceKm} • Public Station (Directions only)',
                   style: TextStyle(
-                    color: SunvinePalette.of(context).textPrimary,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
+                    color: p.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              const StatusBadge(label: 'New', isSuccess: true),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 88,
-                height: 88,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE9E7E0),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: SunvineColors.border),
-                ),
-                child: const Icon(
-                  Icons.location_on_rounded,
-                  color: SunvineColors.success,
-                  size: 34,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.station.address,
-                      style: TextStyle(
-                        color: SunvinePalette.of(context).textSecondary,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: const [
-                        StationMiniPill(
-                          icon: Icons.access_time,
-                          label: 'Available',
-                        ),
-                        StationMiniPill(
-                          icon: Icons.schedule,
-                          label: '24 Hours',
-                        ),
-                        StationMiniPill(icon: Icons.public, label: 'Public'),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          const SizedBox(height: 4),
+          Text(
+            widget.station.fullAddress,
+            style: TextStyle(color: p.textSecondary, fontSize: 12.5),
           ),
         ],
       ),

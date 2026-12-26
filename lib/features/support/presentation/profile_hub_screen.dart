@@ -2,100 +2,164 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/app_tokens.dart';
+import '../../../core/network/sunvine_api_client.dart';
 import '../../../shared/widgets/sunvine_widgets.dart';
 import '../../auth/data/auth_session_store.dart';
 import '../../auth/presentation/login_screen.dart';
+import '../../discovery/presentation/sheets/vehicle_sheet.dart';
 import '../../history/presentation/sessions_screen.dart';
+import '../data/profile_repository.dart';
 import 'miles_membership_screen.dart';
+import 'profile_hub_widgets.dart';
 import 'sparky_assistant_screen.dart';
 
-class ProfileHubScreen extends StatelessWidget {
+class ProfileHubScreen extends StatefulWidget {
   const ProfileHubScreen({super.key});
 
-  void _pushSimple(BuildContext context, String title, IconData icon) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SimpleTabEmptyScreen(title: title, icon: icon),
+  @override
+  State<ProfileHubScreen> createState() => _ProfileHubScreenState();
+}
+
+class _ProfileHubScreenState extends State<ProfileHubScreen> {
+  final ProfileRepository _repo = ProfileRepository();
+  UserProfileModel? _profile;
+  List<UserVehicleModel> _vehicles = const [];
+  String? _storedPhone;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final phone = await const AuthSessionStore().readPhone();
+    if (mounted) setState(() => _storedPhone = phone);
+    try {
+      final snap = await _repo.getProfile();
+      if (!mounted) return;
+      setState(() {
+        _profile = snap.user;
+        _vehicles = snap.vehicles;
+      });
+    } on SunvineApiException {
+      // Keep stored phone visible when offline.
+    }
+  }
+
+  Future<void> _editName() async {
+    final ctrl = TextEditingController(text: _profile?.fullName ?? '');
+    final updated = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Update Name'),
+        content: TextField(
+          controller: ctrl,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(labelText: 'Full Name'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
       ),
     );
+    if (updated == null || updated.length < 2) return;
+    setState(() => _busy = true);
+    try {
+      final user = await _repo.updateName(updated);
+      if (!mounted) return;
+      setState(() => _profile = user);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Profile name updated')));
+    } on SunvineApiException catch (err) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(err.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openVehicles(UserVehicleModel? defaultVehicle) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => VehicleSheet(
+        initialVehicle: defaultVehicle?.categoryLabel ?? '4-Wheeler',
+        onApply: (_) {},
+      ),
+    );
+    _load();
+  }
+
+  Future<void> _deleteAccount() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Account?'),
+        content: const Text(
+          'This permanently closes your Sunvine EV profile and removes saved vehicles. Active charging sessions or pending wallet holds must be settled first.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text(
+              'Delete Forever',
+              style: TextStyle(color: SunvineColors.error),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    setState(() => _busy = true);
+    try {
+      await _repo.deleteAccount();
+      await const AuthSessionStore().clearSession();
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+        (_) => false,
+      );
+    } on SunvineApiException catch (err) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(err.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final topPad = MediaQuery.of(context).padding.top;
+    final p = SunvinePalette.of(context);
+    final name = _profile?.displayName ?? 'Sunvine Rider';
+    final phone = _profile?.phone ?? _storedPhone ?? 'Signed in';
+    final defaultVehicle = _vehicles.where((v) => v.isDefault).firstOrNull;
+
     return Scaffold(
       body: SingleChildScrollView(
         child: Column(
           children: [
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.fromLTRB(16, topPad + 10, 16, 18),
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    SunvineColors.greenHeaderStart,
-                    SunvineColors.greenHeaderEnd,
-                  ],
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(
-                          Icons.arrow_back_rounded,
-                          color: SunvineColors.navy,
-                        ),
-                      ),
-                      const CircleAvatar(
-                        radius: 22,
-                        backgroundColor: Colors.white,
-                        child: Text(
-                          'S',
-                          style: TextStyle(
-                            color: SunvineColors.navy,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Shubh',
-                              style: TextStyle(
-                                color: SunvineColors.navy,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              '+91 98765 43210',
-                              style: TextStyle(
-                                color: SunvineColors.textSecondary,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Your GREEN journey starts today 🌿',
-                    style: TextStyle(
-                      color: SunvineColors.navy,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
+            ProfileHeaderBanner(
+              name: name,
+              phone: phone,
+              busy: _busy,
+              onBack: () => Navigator.of(context).pop(),
+              onEditName: _editName,
             ),
             ResponsiveContent(
               child: Padding(
@@ -113,7 +177,7 @@ class ProfileHubScreen extends StatelessWidget {
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        _QuickTile(
+                        ProfileQuickTile(
                           icon: Icons.receipt_long_rounded,
                           label: 'Sessions',
                           onTap: () => Navigator.of(context).push(
@@ -123,17 +187,13 @@ class ProfileHubScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        _QuickTile(
-                          icon: Icons.local_offer_rounded,
-                          label: 'Offers',
-                          onTap: () => _pushSimple(
-                            context,
-                            'Coupons',
-                            Icons.local_offer_outlined,
-                          ),
+                        ProfileQuickTile(
+                          icon: Icons.directions_car_rounded,
+                          label: 'Vehicles',
+                          onTap: () => _openVehicles(defaultVehicle),
                         ),
                         const SizedBox(width: 10),
-                        _QuickTile(
+                        ProfileQuickTile(
                           icon: Icons.support_agent_rounded,
                           label: 'Help',
                           onTap: () => Navigator.of(context).push(
@@ -148,9 +208,9 @@ class ProfileHubScreen extends StatelessWidget {
                     const SunvineThemeSelector(),
                     const SizedBox(height: 18),
                     Text(
-                      'Manage',
+                      'Account',
                       style: TextStyle(
-                        color: SunvinePalette.of(context).textPrimary,
+                        color: p.textPrimary,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
@@ -158,46 +218,35 @@ class ProfileHubScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     Card(
                       elevation: 0,
-                      color: SunvinePalette.of(context).surface,
+                      color: p.surface,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(SunvineRadii.card),
-                        side: BorderSide(
-                          color: SunvinePalette.of(context).border,
-                        ),
+                        side: BorderSide(color: p.border),
                       ),
                       child: Column(
                         children: [
                           ListTile(
-                            leading: const Icon(Icons.charging_station_rounded),
-                            title: const Text('Devices'),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () => _pushSimple(
-                              context,
-                              'Devices',
-                              Icons.charging_station_rounded,
-                            ),
-                          ),
-                          const Divider(height: 1),
-                          ListTile(
                             leading: const Icon(Icons.two_wheeler_rounded),
-                            title: const Text('Vehicle'),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () => _pushSimple(
-                              context,
-                              'Manage Vehicle',
-                              Icons.two_wheeler_rounded,
+                            title: const Text('My EV Vehicles'),
+                            subtitle: Text(
+                              defaultVehicle != null
+                                  ? '${defaultVehicle.makeModel} (${defaultVehicle.connectorType})'
+                                  : '${_vehicles.length} saved',
                             ),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () => _openVehicles(defaultVehicle),
                           ),
                           const Divider(height: 1),
                           ListTile(
-                            leading: const Icon(Icons.calendar_today_rounded),
-                            title: const Text('Reservations'),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () => _pushSimple(
-                              context,
-                              'Reservations',
-                              Icons.calendar_month_rounded,
+                            leading: const Icon(
+                              Icons.delete_forever_outlined,
+                              color: SunvineColors.error,
                             ),
+                            title: const Text(
+                              'Delete Account',
+                              style: TextStyle(color: SunvineColors.error),
+                            ),
+                            onTap: _busy ? null : _deleteAccount,
                           ),
                           const Divider(height: 1),
                           ListTile(
@@ -223,55 +272,12 @@ class ProfileHubScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+                    SizedBox(height: MediaQuery.paddingOf(context).bottom + 12),
                   ],
                 ),
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickTile extends StatelessWidget {
-  const _QuickTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = SunvinePalette.of(context);
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: p.border),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, color: p.textPrimary),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                style: TextStyle(
-                  color: p.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

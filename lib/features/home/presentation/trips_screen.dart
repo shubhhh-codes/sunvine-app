@@ -1,148 +1,144 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_tokens.dart';
-import '../../discovery/data/prototype_stations.dart';
-import '../../discovery/presentation/widgets/map_canvas.dart';
+import '../../discovery/presentation/controllers/map_discovery_controller.dart';
+import '../../discovery/presentation/screens/station_detail_screen.dart';
+import 'widgets/trips_corridor_cards.dart';
 
-class TripsScreen extends StatelessWidget {
+class TripsScreen extends StatefulWidget {
   const TripsScreen({super.key});
 
   @override
+  State<TripsScreen> createState() => _TripsScreenState();
+}
+
+class _TripsScreenState extends State<TripsScreen> {
+  String _query = '';
+
+  @override
   Widget build(BuildContext context) {
+    final discovery = MapDiscoveryScope.of(context);
+    final p = SunvinePalette.of(context);
+    final sunvineStops = discovery.allStations
+        .where((s) => s.isSunvineOwned)
+        .where(
+          (s) =>
+              _query.isEmpty ||
+              s.name.toLowerCase().contains(_query.toLowerCase()) ||
+              s.address.toLowerCase().contains(_query.toLowerCase()),
+        )
+        .toList();
+
     return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: Stack(
-              children: [
-                PrototypeMapCanvas(
-                  stations: prototypeStations,
-                  selectedStationId: prototypeStations.first.id,
-                  onSelectStation: (_) {},
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Trips',
+                style: TextStyle(
+                  color: p.textPrimary,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
                 ),
-                Positioned(
-                  top: MediaQuery.of(context).padding.top + 12,
-                  left: 16,
-                  right: 16,
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: SunvinePalette.of(context).surface,
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x1A000712),
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          '2-Wheeler ▾',
-                          style: TextStyle(
-                            color: SunvinePalette.of(context).textPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: SunvinePalette.of(context).surface,
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x1A000712),
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          'Detour - 5km',
-                          style: TextStyle(
-                            color: SunvinePalette.of(context).textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-            decoration: BoxDecoration(
-              color: SunvinePalette.of(context).surface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(SunvineRadii.sheet),
               ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x18000712),
-                  blurRadius: 12,
-                  offset: Offset(0, -4),
+              const SizedBox(height: 2),
+              Text(
+                'Live Sunvine corridor stops',
+                style: TextStyle(color: p.textSecondary, fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
                 ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Plan your next trip',
-                  style: TextStyle(
-                    color: SunvinePalette.of(context).textPrimary,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
-                  ),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: p.border),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Tackle range anxiety with hassle-free charging stops.',
-                  style: TextStyle(
-                    color: SunvinePalette.of(context).textSecondary,
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextField(
+                child: TextField(
+                  onChanged: (v) => setState(() => _query = v.trim()),
                   decoration: InputDecoration(
-                    hintText: 'Current Location',
-                    filled: true,
-                    fillColor: SunvinePalette.of(context).surfaceMuted,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
+                    hintText: 'Search city or highway hub...',
+                    hintStyle: TextStyle(
+                      color: p.textSecondary,
+                      fontSize: 13.5,
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: p.textSecondary,
+                      size: 20,
+                    ),
+                    border: InputBorder.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Text(
+                    'Corridor Stops (${sunvineStops.length})',
+                    style: TextStyle(
+                      color: p.textPrimary,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  decoration: InputDecoration(
-                    hintText: 'Enter Destination',
-                    filled: true,
-                    fillColor: SunvinePalette.of(context).surfaceMuted,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
+                  const Spacer(),
+                  IconButton(
+                    onPressed: discovery.loadRemoteStations,
+                    icon: Icon(Icons.refresh_rounded, color: p.textPrimary),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (discovery.loadingStations)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (sunvineStops.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: p.border),
+                  ),
+                  child: Text(
+                    discovery.stationsError ?? 'No live Sunvine highway hubs found yet. Pull or tap refresh once connected to backend.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: p.textSecondary, fontSize: 13),
+                  ),
+                )
+              else
+                for (var i = 0; i < sunvineStops.length; i++) ...[
+                  CorridorCard(
+                    route: sunvineStops[i].name,
+                    meta:
+                        '${sunvineStops[i].distanceKm} • ${sunvineStops[i].maxKw} kW • ${sunvineStops[i].pricePerKwh}',
+                    stopName: sunvineStops[i].address,
+                    chargerCount: sunvineStops[i].totalPorts,
+                    selected: i == 0,
+                    fromCity: 'You',
+                    toCity: '${sunvineStops[i].freePorts} free',
+                    onViewStops: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            StationDetailScreen(station: sunvineStops[i]),
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(height: 12),
+                ],
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

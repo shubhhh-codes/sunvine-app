@@ -10,6 +10,8 @@
     "app:sign": "node tool/android-app.mjs sign",
     "app:install": "node tool/android-app.mjs install",
     "app:logs": "node tool/android-app.mjs logs",
+    "app:samsung": "powershell -ExecutionPolicy Bypass -File tool/run-wireless.ps1 -Phone samsung",
+    "app:realme": "powershell -ExecutionPolicy Bypass -File tool/run-wireless.ps1 -Phone realme",
     "setup": "dart run tool/setup.dart",
     "check": "dart run tool/check.dart",
     "format": "dart run tool/check.dart --format",

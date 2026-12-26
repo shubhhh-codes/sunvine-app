@@ -60,6 +60,8 @@ class _PrototypeMapCanvasState extends State<PrototypeMapCanvas> {
   double? _loadedPixelRatio;
   GoogleMapController? _controller;
   late CameraPosition _lastCamera;
+  late double _lastClusterZoom;
+  DateTime _lastMoveClusterAt = DateTime.fromMillisecondsSinceEpoch(0);
   late List<MapClusterItem> _clusters;
 
   @override
@@ -71,6 +73,7 @@ class _PrototypeMapCanvasState extends State<PrototypeMapCanvas> {
           const LatLng(prototypeUserLat, prototypeUserLng),
       zoom: widget.initialZoom,
     );
+    _lastClusterZoom = widget.initialZoom;
     _recomputeClusters();
   }
 
@@ -80,6 +83,7 @@ class _PrototypeMapCanvasState extends State<PrototypeMapCanvas> {
     if (oldWidget.stations != widget.stations ||
         oldWidget.selectedStationId != widget.selectedStationId) {
       _recomputeClusters();
+      _ensureClusterIcons();
     }
   }
 
@@ -127,7 +131,28 @@ class _PrototypeMapCanvasState extends State<PrototypeMapCanvas> {
         : clusterStations(stations: widget.stations, zoom: _lastCamera.zoom);
   }
 
+  Future<void> _onCameraMove(CameraPosition pos) async {
+    final prevZoom = _lastCamera.zoom;
+    _lastCamera = pos;
+    final crossedDotThreshold =
+        (prevZoom < kDotZoomThreshold) != (pos.zoom < kDotZoomThreshold);
+    final zoomStep = (pos.zoom - _lastClusterZoom).abs() >= 0.5;
+    final now = DateTime.now();
+    if (!crossedDotThreshold &&
+        (!zoomStep ||
+            now.difference(_lastMoveClusterAt) <
+                const Duration(milliseconds: 120))) {
+      return;
+    }
+    _lastMoveClusterAt = now;
+    _lastClusterZoom = pos.zoom;
+    _recomputeClusters();
+    await _ensureClusterIcons();
+    if (mounted) setState(() {});
+  }
+
   Future<void> _onCameraIdle() async {
+    _lastClusterZoom = _lastCamera.zoom;
     _recomputeClusters();
     await _ensureClusterIcons();
     widget.onCameraPositionChanged?.call(_lastCamera);
@@ -154,6 +179,8 @@ class _PrototypeMapCanvasState extends State<PrototypeMapCanvas> {
 
     final brightness = Theme.of(context).brightness;
     final icons = _markerIcons;
+    final isNavigating = widget.navigationPuck != null;
+    final minimalDot = !isNavigating && _lastCamera.zoom < kDotZoomThreshold;
     final markers = <Marker>{
       for (final item in _clusters)
         if (item.isCluster)
@@ -162,9 +189,8 @@ class _PrototypeMapCanvasState extends State<PrototypeMapCanvas> {
             position: item.position,
             icon:
                 icons?.clusterFor(item.count) ??
-                BitmapDescriptor.defaultMarkerWithHue(
-                  BitmapDescriptor.hueYellow,
-                ),
+                icons?.fallbackCluster ??
+                BitmapDescriptor.defaultMarker,
             anchor: const Offset(0.5, 0.5),
             zIndexInt: 3,
             onTap: () => _controller?.animateCamera(
@@ -175,7 +201,11 @@ class _PrototypeMapCanvasState extends State<PrototypeMapCanvas> {
             ),
           )
         else
-          _buildStationMarker(item.primaryStation, icons),
+          _buildStationMarker(
+            item.primaryStation,
+            icons,
+            minimalDot: minimalDot,
+          ),
       if (widget.navigationPuck != null)
         Marker(
           markerId: const MarkerId('sunvine_nav_puck'),
@@ -190,7 +220,6 @@ class _PrototypeMapCanvasState extends State<PrototypeMapCanvas> {
         ),
     };
 
-    final isNavigating = widget.navigationPuck != null;
     return GoogleMap(
       key: widget.mapKey,
       initialCameraPosition: _lastCamera,
@@ -205,7 +234,7 @@ class _PrototypeMapCanvasState extends State<PrototypeMapCanvas> {
       compassEnabled: isNavigating,
       buildingsEnabled: true,
       onCameraMoveStarted: widget.onCameraMoveStarted,
-      onCameraMove: (pos) => _lastCamera = pos,
+      onCameraMove: _onCameraMove,
       onCameraIdle: _onCameraIdle,
       onMapCreated: (c) {
         _controller = c;
@@ -214,23 +243,26 @@ class _PrototypeMapCanvasState extends State<PrototypeMapCanvas> {
     );
   }
 
-  Marker _buildStationMarker(PrototypeStation station, MapMarkerIcons? icons) {
+  Marker _buildStationMarker(
+    PrototypeStation station,
+    MapMarkerIcons? icons, {
+    required bool minimalDot,
+  }) {
     final selected = station.id == widget.selectedStationId;
     return Marker(
       markerId: MarkerId(station.id),
       position: LatLng(station.latitude, station.longitude),
       icon:
-          icons?.forStation(status: station.status, selected: selected) ??
+          icons?.forStation(
+            status: station.status,
+            selected: selected,
+            minimalDot: minimalDot,
+          ) ??
           BitmapDescriptor.defaultMarkerWithHue(
             selected ? BitmapDescriptor.hueYellow : BitmapDescriptor.hueGreen,
           ),
-      anchor: const Offset(0.5, 0.94),
+      anchor: minimalDot ? const Offset(0.5, 0.5) : const Offset(0.5, 0.94),
       zIndexInt: selected ? 10 : 1,
-      infoWindow: InfoWindow(
-        title: station.name,
-        snippet:
-            '${station.pricePerKwh} • ${station.freePorts}/${station.totalPorts} free',
-      ),
       onTap: () => widget.onSelectStation(station),
     );
   }

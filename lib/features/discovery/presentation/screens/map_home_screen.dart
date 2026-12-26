@@ -6,17 +6,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/location_service.dart';
 import '../../data/prototype_stations.dart';
-import '../../data/route_service.dart';
 import '../controllers/map_camera_helper.dart';
 import '../controllers/map_discovery_controller.dart';
-import '../controllers/navigation_controller.dart';
+import '../sheets/place_search_sheet.dart';
 import '../widgets/map_canvas.dart';
 import '../widgets/map_layout_breakpoints.dart';
 import '../widgets/map_layout_compact.dart';
 import '../widgets/map_layout_expanded.dart';
 import '../widgets/map_layout_tabletop.dart';
 import '../widgets/map_right_fabs.dart';
-import '../widgets/nearby_stations_list.dart';
 import 'station_detail_screen.dart';
 
 class MapHomeScreen extends StatefulWidget {
@@ -29,21 +27,20 @@ class MapHomeScreen extends StatefulWidget {
 class _MapHomeScreenState extends State<MapHomeScreen>
     with TickerProviderStateMixin {
   final LocationService _locationService = const LocationService();
-  final NavigationSessionController _nav = NavigationSessionController();
   final osm.MapController _osmController = osm.MapController();
   final ValueNotifier<double> _sheetHeightNotifier = ValueNotifier(128);
   final ValueNotifier<double> _peekHeightNotifier = ValueNotifier(128);
 
   GoogleMapController? _mapController;
   Timer? _timeoutBannerTimer;
+  Timer? _autoFetchTimer;
   bool _showTimeoutBanner = false;
   bool _didInitialFit = false;
-  bool _isSheetExpanded = false;
+  final PreviewRouteCache _routeCache = PreviewRouteCache();
 
   @override
   void initState() {
     super.initState();
-    _nav.addListener(_onNavChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         MapDiscoveryScope.of(context).loadRemoteStations();
@@ -52,24 +49,29 @@ class _MapHomeScreenState extends State<MapHomeScreen>
     });
   }
 
-  void _onNavChanged() {
-    if (mounted) setState(() {});
-  }
-
   Future<void> _loadLiveLocation({bool showError = false}) async {
     final discovery = MapDiscoveryScope.of(context);
     final lastKnown = await _locationService.fetchLastKnownLocation();
     if (lastKnown != null && mounted) {
       discovery.setUserLocation(lastKnown);
-      if (showError) {
-        await _animateToLatLng(lastKnown, 14.8);
-      }
+      unawaited(
+        discovery.loadRemoteStations(
+          lat: lastKnown.latitude,
+          lng: lastKnown.longitude,
+        ),
+      );
+      if (showError) await _animateToLatLng(lastKnown, 14.8);
     }
     try {
       final location = await _locationService.fetchCurrentLocation();
       if (!mounted) return;
       discovery.setUserLocation(location);
       await _animateToLatLng(location, 14.8);
+      await discovery.loadRemoteStations(
+        lat: location.latitude,
+        lng: location.longitude,
+      );
+      _refreshPreviewRoute(discovery);
     } on LocationAccessException catch (error) {
       if (!mounted) return;
       if (error.isTimeout) {
@@ -103,10 +105,9 @@ class _MapHomeScreenState extends State<MapHomeScreen>
   @override
   void dispose() {
     _timeoutBannerTimer?.cancel();
+    _autoFetchTimer?.cancel();
     _sheetHeightNotifier.dispose();
     _peekHeightNotifier.dispose();
-    _nav.removeListener(_onNavChanged);
-    _nav.dispose();
     _osmController.dispose();
     _mapController?.dispose();
     super.dispose();
@@ -119,54 +120,39 @@ class _MapHomeScreenState extends State<MapHomeScreen>
       ),
     );
     if (shouldNavigate == true && mounted) {
-      await _startNavigation(station);
+      await openStationDirections(context, station);
     }
   }
 
-  Future<void> _startNavigation(PrototypeStation station) async {
-    final discovery = MapDiscoveryScope.of(context);
-    discovery.setListView(false);
-    discovery.selectStation(station.id);
-    try {
-      final origin =
-          discovery.userLocation ??
-          await _locationService.fetchCurrentLocation();
-      if (!mounted) return;
-      discovery.setUserLocation(origin);
-      await _nav.startNavigation(
-        station: station,
-        origin: origin,
-        getMapController: () => _mapController,
-        vsync: this,
-      );
-    } on LocationAccessException catch (error) {
-      if (!mounted) return;
-      if (error.isTimeout) {
-        discovery.markLocationTimedOut();
-        _triggerTimeoutBanner(discovery);
-      } else {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.message)));
-      }
-    } on RouteFetchException catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.message)));
-    }
+  Future<void> _searchVisibleArea() async {
+    final d = MapDiscoveryScope.of(context);
+    final b = await _mapController?.getVisibleRegion();
+    await d.loadRemoteStations(
+      lat: d.cameraTarget.latitude,
+      lng: d.cameraTarget.longitude,
+      minLat: b?.southwest.latitude,
+      maxLat: b?.northeast.latitude,
+      minLng: b?.southwest.longitude,
+      maxLng: b?.northeast.longitude,
+    );
   }
 
-  Future<void> _exitNavigation() async {
-    await _nav.stopNavigation();
-    if (!mounted) return;
+  void _openPlaceSearch() {
     final discovery = MapDiscoveryScope.of(context);
-    final target = _nav.currentLocation ?? discovery.userLocation;
-    if (target != null) {
-      await _mapController?.animateCamera(
-        CameraUpdate.newCameraPosition(
-          CameraPosition(target: target, zoom: 14.4),
-        ),
-      );
-    }
+    showMapPlaceSearchFlow(
+      context: context,
+      biasLat: discovery.cameraTarget.latitude,
+      biasLng: discovery.cameraTarget.longitude,
+      onSelectLocation: (loc) async {
+        final target = LatLng(loc.latitude, loc.longitude);
+        discovery.updateCamera(target, 13.5);
+        await _animateToLatLng(target, 13.5);
+        await discovery.loadRemoteStations(
+          lat: loc.latitude,
+          lng: loc.longitude,
+        );
+      },
+    );
   }
 
   Future<void> _animateToLatLng(LatLng target, double zoom) =>
@@ -178,7 +164,6 @@ class _MapHomeScreenState extends State<MapHomeScreen>
       );
 
   void _onSheetExpandChanged(bool expanded) {
-    _isSheetExpanded = expanded;
     final discovery = MapDiscoveryScope.of(context);
     final filtered = discovery.filteredStations;
     if (filtered.isEmpty) return;
@@ -190,12 +175,26 @@ class _MapHomeScreenState extends State<MapHomeScreen>
   }
 
   void _focusStation(PrototypeStation station) {
-    MapDiscoveryScope.of(context).selectStation(station.id);
-    _animateToLatLng(
-      LatLng(station.latitude, station.longitude),
-      _isSheetExpanded ? 15.6 : 14.4,
-    );
+    final d = MapDiscoveryScope.of(context);
+    if (_routeCache.stationId != station.id) _routeCache.clear();
+    d.openDetailStage(station.id);
+    _refreshPreviewRoute(d, target: station);
   }
+
+  Future<void> _refreshPreviewRoute(
+    MapDiscoveryController d, {
+    PrototypeStation? target,
+  }) => refreshPreviewRouteForDiscovery(
+    cache: _routeCache,
+    origin: d.userLocation,
+    stations: d.filteredStations,
+    selectedStationId: d.selectedStationId,
+    mapController: _mapController,
+    onRoadDistance: d.setSelectedRoadDistance,
+    isMounted: () => mounted,
+    onUiUpdate: () => setState(() {}),
+    target: target,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -207,20 +206,27 @@ class _MapHomeScreenState extends State<MapHomeScreen>
 
     final mapWidget = PrototypeMapCanvas(
       mapKey: discovery.mapWidgetKey,
-      stations: _nav.isNavigating && _nav.activeStation != null
-          ? [_nav.activeStation!]
-          : filtered,
+      stations: filtered,
       selectedStationId: discovery.selectedStationId,
       hasLocationPermission: discovery.hasLocationPermission,
       initialTarget: discovery.cameraTarget,
       initialZoom: discovery.cameraZoom,
       mapPadding: mapPadding,
-      polylines: _nav.buildPolylines(),
-      navigationPuck: _nav.isNavigating ? _nav.currentLocation : null,
-      navigationHeading: _nav.heading,
-      onCameraMoveStarted: _nav.onUserPanMap,
-      onCameraPositionChanged: (pos) =>
-          discovery.updateCamera(pos.target, pos.zoom),
+      polylines: discovery.flowStage == MapFlowStage.detail
+          ? buildPreviewRoutePolylines(
+              routePoints: _routeCache.points,
+              isDark: Theme.of(context).brightness == Brightness.dark,
+            )
+          : const {},
+      onCameraMoveStarted: discovery.markAreaSearchNeeded,
+      onCameraPositionChanged: (pos) {
+        discovery.updateCamera(pos.target, pos.zoom);
+        if (discovery.flowStage == MapFlowStage.detail) return;
+        _autoFetchTimer?.cancel();
+        _autoFetchTimer = Timer(const Duration(milliseconds: 550), () {
+          if (mounted) _searchVisibleArea();
+        });
+      },
       osmController: _osmController,
       onMapCreated: (controller) {
         _mapController = controller;
@@ -250,11 +256,11 @@ class _MapHomeScreenState extends State<MapHomeScreen>
               discovery: discovery,
               filteredStations: filtered,
               hingeBounds: layout.horizontalHinge!,
-              isNavigating: _nav.isNavigating,
+              isNavigating: false,
               onLocateTap: () => _loadLiveLocation(showError: true),
               onSelectStation: _focusStation,
               onOpenStation: _openStation,
-              onNavigateStation: _startNavigation,
+              onNavigateStation: (s) => openStationDirections(context, s),
               floatingSnackbar: snackbar,
             )
           else if (layout.isTwoPane)
@@ -263,11 +269,11 @@ class _MapHomeScreenState extends State<MapHomeScreen>
               discovery: discovery,
               filteredStations: filtered,
               layout: layout,
-              isNavigating: _nav.isNavigating,
+              isNavigating: false,
               onLocateTap: () => _loadLiveLocation(showError: true),
               onSelectStation: _focusStation,
               onOpenStation: _openStation,
-              onNavigateStation: _startNavigation,
+              onNavigateStation: (s) => openStationDirections(context, s),
               floatingSnackbar: snackbar,
             )
           else
@@ -275,23 +281,17 @@ class _MapHomeScreenState extends State<MapHomeScreen>
               mapWidget: mapWidget,
               discovery: discovery,
               filteredStations: filtered,
-              isNavigating: _nav.isNavigating,
+              isNavigating: false,
               sheetHeightNotifier: _sheetHeightNotifier,
               peekHeightNotifier: _peekHeightNotifier,
               onLocateTap: () => _loadLiveLocation(showError: true),
               onPageChanged: (i) => _focusStation(filtered[i]),
               onSelectStation: _focusStation,
               onOpenStation: _openStation,
-              onNavigateStation: _startNavigation,
+              onNavigateStation: (s) => openStationDirections(context, s),
+              onSearchTap: _openPlaceSearch,
               onSheetExpandChanged: _onSheetExpandChanged,
               floatingSnackbar: snackbar,
-            ),
-          if (_nav.isLoadingRoute) const RouteLoadingOverlay(),
-          if (_nav.isNavigating)
-            NavigationOverlay(
-              controller: _nav,
-              onRecenter: () => _nav.recenter(_mapController),
-              onExit: _exitNavigation,
             ),
         ],
       ),

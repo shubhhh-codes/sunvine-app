@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -24,6 +25,14 @@ class SunvineApiClient {
     : _config = config ?? ApiConfig.fromEnvironment(),
       _sessionStore = sessionStore ?? const AuthSessionStore();
 
+  static const Duration _requestTimeout = Duration(seconds: 25);
+
+  /// Optional global handler invoked when an authenticated request gets 401.
+  static Future<void> Function()? onUnauthorized;
+
+  static final HttpClient _sharedClient = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 10);
+
   final ApiConfig _config;
   final AuthSessionStore _sessionStore;
 
@@ -38,21 +47,31 @@ class SunvineApiClient {
     return _request('POST', path, body: body);
   }
 
+  Future<Map<String, dynamic>> patchJson(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    return _request('PATCH', path, body: body);
+  }
+
+  Future<Map<String, dynamic>> deleteJson(String path) async {
+    return _request('DELETE', path);
+  }
+
   Future<Map<String, dynamic>> _request(
     String method,
     String path, {
     Map<String, dynamic>? body,
   }) async {
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 10);
     try {
       final uri = _config.baseUrl.resolve(path);
-      final req = await client.openUrl(method, uri);
+      final req = await _sharedClient.openUrl(method, uri);
       req.headers.contentType = ContentType.json;
       req.headers.set(HttpHeaders.acceptHeader, 'application/json');
 
       final token = await _sessionStore.readToken();
-      if (token != null && token.isNotEmpty) {
+      final hadToken = token != null && token.isNotEmpty;
+      if (hadToken) {
         req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
       }
 
@@ -60,17 +79,22 @@ class SunvineApiClient {
         req.write(jsonEncode(body));
       }
 
-      final res = await req.close();
-      final rawBody = await res.transform(utf8.decoder).join();
-      final decoded = rawBody.isEmpty
-          ? <String, dynamic>{}
-          : jsonDecode(rawBody) as Map<String, dynamic>;
+      final res = await req.close().timeout(_requestTimeout);
+      final rawBody = await res
+          .transform(utf8.decoder)
+          .join()
+          .timeout(_requestTimeout);
+      final decoded = _decodeJsonMap(rawBody);
 
       if (res.statusCode >= 200 && res.statusCode < 300) {
-        return decoded;
+        return decoded ?? <String, dynamic>{};
       }
 
-      final errObj = decoded['error'];
+      if (res.statusCode == 401 && hadToken && onUnauthorized != null) {
+        unawaited(onUnauthorized!());
+      }
+
+      final errObj = decoded?['error'];
       if (errObj is Map<String, dynamic>) {
         throw SunvineApiException(
           code: errObj['code']?.toString() ?? 'API_ERROR',
@@ -84,14 +108,35 @@ class SunvineApiClient {
         statusCode: res.statusCode,
         message: 'Request failed with status ${res.statusCode}',
       );
+    } on TimeoutException {
+      throw const SunvineApiException(
+        code: 'REQUEST_TIMEOUT',
+        statusCode: 0,
+        message: 'Request timed out. Please try again.',
+      );
     } on SocketException catch (err) {
       throw SunvineApiException(
         code: 'NETWORK_UNREACHABLE',
         statusCode: 0,
         message: 'Cannot reach backend at ${_config.baseUrl}: ${err.message}',
       );
-    } finally {
-      client.close();
+    } on FormatException {
+      throw const SunvineApiException(
+        code: 'INVALID_RESPONSE',
+        statusCode: 502,
+        message: 'Server returned an unexpected response.',
+      );
+    }
+  }
+
+  Map<String, dynamic>? _decodeJsonMap(String rawBody) {
+    if (rawBody.trim().isEmpty) return <String, dynamic>{};
+    try {
+      final parsed = jsonDecode(rawBody);
+      if (parsed is Map<String, dynamic>) return parsed;
+      return null;
+    } on FormatException {
+      return null;
     }
   }
 }

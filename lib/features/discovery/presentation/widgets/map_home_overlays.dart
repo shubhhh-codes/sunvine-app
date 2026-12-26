@@ -19,6 +19,7 @@ class MapTopOverlay extends StatelessWidget {
     required this.onToggleAvailable,
     required this.onToggleFast,
     required this.onToggleSunvineOwned,
+    this.onSearchTap,
     this.showScrim = true,
     super.key,
   });
@@ -34,238 +35,241 @@ class MapTopOverlay extends StatelessWidget {
   final VoidCallback onToggleAvailable;
   final VoidCallback onToggleFast;
   final VoidCallback onToggleSunvineOwned;
+  final VoidCallback? onSearchTap;
   final bool showScrim;
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final isNarrow = width < 400;
-
-    final content = SafeArea(
+    final p = SunvinePalette.of(context);
+    const pillShadow = [
+      BoxShadow(color: Color(0x14000712), blurRadius: 10, offset: Offset(0, 3)),
+    ];
+    return SafeArea(
       bottom: false,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isCompactBar = constraints.maxWidth < 360;
-          return Padding(
-            padding: EdgeInsets.fromLTRB(16, 10, 16, showScrim ? 16 : 8),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compactHeader = constraints.maxWidth < 330;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(child: _buildSearchBar(context, isCompactBar)),
-                        const SizedBox(width: 12),
-                        _ProfileButton(),
-                      ],
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: InkWell(
+                          onTap: () => showSunvineSheet<void>(
+                            context: context,
+                            transparent: true,
+                            builder: (_) => VehicleSheet(
+                              initialVehicle: selectedVehicle,
+                              onApply: onVehicleChanged,
+                            ),
+                          ),
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: compactHeader ? 8 : 10,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: p.surface,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: p.border),
+                              boxShadow: pillShadow,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (compactHeader)
+                                  Icon(
+                                    selectedVehicle.startsWith('2')
+                                        ? Icons.two_wheeler_rounded
+                                        : Icons.directions_car_rounded,
+                                    color: p.textPrimary,
+                                    size: 18,
+                                  )
+                                else
+                                  Flexible(
+                                    child: Text(
+                                      selectedVehicle,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: p.textPrimary,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                const SizedBox(width: 2),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: p.textSecondary,
+                                  size: 16,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    ShaderMask(
-                      shaderCallback: (bounds) => const LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [
-                          Colors.white,
-                          Colors.white,
-                          Colors.transparent,
-                        ],
-                        stops: [0.0, 0.90, 1.0],
-                      ).createShader(bounds),
-                      blendMode: BlendMode.dstIn,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.only(right: 16),
+                    const SizedBox(width: 6),
+                    if (compactHeader)
+                      _SegmentPill(
+                        label: onlySunvineOwned ? 'Sunvine' : 'All EV',
+                        active: onlySunvineOwned,
+                        onTap: onToggleSunvineOwned,
+                      )
+                    else
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: p.surface,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: p.border),
+                          boxShadow: pillShadow,
+                        ),
                         child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            FilterChipPill(
-                              label: 'Available ($availableCount)',
-                              selected: onlyAvailable,
-                              icon: Icons.check_circle_outline_rounded,
-                              onTap: onToggleAvailable,
+                            _SegmentPill(
+                              label: 'All EV',
+                              active: !onlySunvineOwned,
+                              onTap: () {
+                                if (onlySunvineOwned) onToggleSunvineOwned();
+                              },
                             ),
-                            const SizedBox(width: 8),
-                            FilterChipPill(
-                              label: 'Fast DC ($fastCount)',
-                              selected: onlyFast,
-                              icon: Icons.bolt_rounded,
-                              iconColor: SunvineColors.primary,
-                              onTap: onToggleFast,
-                            ),
-                            const SizedBox(width: 8),
-                            FilterChipPill(
-                              label: isNarrow
-                                  ? 'Sunvine ($sunvineCount)'
-                                  : 'Sunvine Only ($sunvineCount)',
-                              selected: onlySunvineOwned,
-                              icon: Icons.verified_rounded,
-                              iconColor: SunvineColors.success,
-                              onTap: onToggleSunvineOwned,
+                            _SegmentPill(
+                              label: 'Sunvine',
+                              active: onlySunvineOwned,
+                              onTap: () {
+                                if (!onlySunvineOwned) onToggleSunvineOwned();
+                              },
                             ),
                           ],
+                        ),
+                      ),
+                    const SizedBox(width: 6),
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: p.surface,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: p.border),
+                        boxShadow: pillShadow,
+                      ),
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        onPressed: () => showSunvineSheet<void>(
+                          context: context,
+                          transparent: true,
+                          builder: (_) => const FilterSheet(),
+                        ),
+                        icon: Icon(
+                          Icons.tune_rounded,
+                          color: p.textPrimary,
+                          size: 18,
+                        ),
+                        tooltip: 'Filters',
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    InkWell(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ProfileHubScreen(),
+                        ),
+                      ),
+                      borderRadius: BorderRadius.circular(18),
+                      child: const CircleAvatar(
+                        radius: 18,
+                        backgroundColor: SunvineColors.navy,
+                        child: Icon(
+                          Icons.person_rounded,
+                          color: SunvineColors.primary,
+                          size: 19,
                         ),
                       ),
                     ),
                   ],
                 ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-
-    if (!showScrim) return content;
-
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    SunvineColors.navy.withValues(alpha: 0.72),
-                    SunvineColors.navy.withValues(alpha: 0.34),
-                    SunvineColors.navy.withValues(alpha: 0.0),
-                  ],
-                  stops: const [0.0, 0.72, 1.0],
+                const SizedBox(height: 10),
+                InkWell(
+                  onTap: onSearchTap,
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    height: 44,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: p.surface,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: p.border),
+                      boxShadow: pillShadow,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.search_rounded,
+                          color: p.textSecondary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Search city, area or chargers...',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: p.textSecondary,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
+              ],
+            );
+          },
         ),
-        content,
-      ],
-    );
-  }
-
-  Widget _buildSearchBar(BuildContext context, bool isNarrow) {
-    final palette = SunvinePalette.of(context);
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.only(left: 6, right: 4),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(SunvineRadii.pill),
-        border: Border.all(color: palette.border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x18000712),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          InkWell(
-            onTap: () => showSunvineSheet<void>(
-              context: context,
-              transparent: true,
-              builder: (_) => VehicleSheet(
-                initialVehicle: selectedVehicle,
-                onApply: onVehicleChanged,
-              ),
-            ),
-            borderRadius: BorderRadius.circular(SunvineRadii.pill),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 40),
-              child: Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isNarrow ? 8 : 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: palette.vehicleChipBg,
-                  borderRadius: BorderRadius.circular(SunvineRadii.pill),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.electric_bolt_rounded,
-                      color: palette.isDark
-                          ? SunvineColors.primary
-                          : SunvineColors.navy,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      isNarrow && selectedVehicle.startsWith('2-')
-                          ? '2W'
-                          : selectedVehicle,
-                      style: TextStyle(
-                        color: palette.textPrimary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: palette.textPrimary,
-                      size: 16,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Search chargers...',
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: palette.textSecondary, fontSize: 14),
-            ),
-          ),
-          SizedBox(
-            width: 48,
-            height: 48,
-            child: IconButton(
-              onPressed: () => showSunvineSheet<void>(
-                context: context,
-                transparent: true,
-                builder: (_) => const FilterSheet(),
-              ),
-              icon: Icon(
-                Icons.tune_rounded,
-                color: palette.textPrimary,
-                size: 20,
-              ),
-              tooltip: 'Filters',
-            ),
-          ),
-        ],
       ),
     );
   }
 }
 
-class _ProfileButton extends StatelessWidget {
+class _SegmentPill extends StatelessWidget {
+  const _SegmentPill({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: SunvineColors.navy,
-      shape: const CircleBorder(),
-      elevation: 3,
-      child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const ProfileHubScreen()),
+    final p = SunvinePalette.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: active ? SunvineColors.navy : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
         ),
-        customBorder: const CircleBorder(),
-        child: const SizedBox(
-          width: 48,
-          height: 48,
-          child: Icon(
-            Icons.person_rounded,
-            color: SunvineColors.primary,
-            size: 22,
+        child: Text(
+          label,
+          style: TextStyle(
+            color: active ? Colors.white : p.textSecondary,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),

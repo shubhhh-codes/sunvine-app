@@ -3,8 +3,10 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sunvine_ev/features/discovery/data/prototype_stations.dart';
+import 'package:sunvine_ev/features/discovery/presentation/controllers/map_discovery_controller.dart';
 import 'package:sunvine_ev/features/discovery/presentation/screens/station_detail_screen.dart';
 import 'package:sunvine_ev/features/home/presentation/root_shell.dart';
+import 'package:sunvine_ev/features/home/presentation/widgets/sunvine_bottom_nav_bar.dart';
 
 Widget _buildAtSize({
   required Size size,
@@ -18,7 +20,11 @@ Widget _buildAtSize({
         textScaler: TextScaler.linear(textScale),
         displayFeatures: displayFeatures,
       ),
-      child: const RootShell(),
+      child: RootShell(
+        discoveryController: MapDiscoveryController(
+          initialStations: prototypeStations,
+        ),
+      ),
     ),
   );
 }
@@ -33,16 +39,16 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(SunvineBottomNavBar), findsOneWidget);
       expect(find.byType(NavigationRail), findsNothing);
-      expect(find.text('Scan & Charge'), findsOneWidget);
-      expect(find.textContaining('Sunvine ('), findsOneWidget);
-      expect(find.byType(DraggableScrollableSheet), findsOneWidget);
+      expect(find.text('Charge now'), findsOneWidget);
+      expect(find.text('All EV'), findsOneWidget);
+      expect(find.byType(DraggableScrollableSheet), findsNothing);
       expect(find.text('Navigate'), findsNothing);
       expect(find.text('Start'), findsNothing);
     });
 
-    testWidgets('412x915 large phone at scale $scale shows Sunvine Only', (
+    testWidgets('412x915 large phone at scale $scale shows All EV toggle', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -50,9 +56,9 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.textContaining('Sunvine Only ('), findsOneWidget);
-      expect(find.byType(DraggableScrollableSheet), findsOneWidget);
+      expect(find.byType(SunvineBottomNavBar), findsOneWidget);
+      expect(find.text('All EV'), findsOneWidget);
+      expect(find.byType(DraggableScrollableSheet), findsNothing);
     });
 
     testWidgets('700x850 medium keeps NavigationBar and two panes at $scale', (
@@ -63,10 +69,10 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(SunvineBottomNavBar), findsOneWidget);
       expect(find.byType(NavigationRail), findsNothing);
       expect(find.byType(DraggableScrollableSheet), findsNothing);
-      expect(find.text('Scan & Charge'), findsOneWidget);
+      expect(find.text('Charge now'), findsOneWidget);
     });
 
     testWidgets('1000x800 expanded shows NavigationRail and panel at $scale', (
@@ -78,7 +84,7 @@ void main() {
       await tester.pump();
 
       expect(find.byType(NavigationRail), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(SunvineBottomNavBar), findsNothing);
       expect(find.byType(DraggableScrollableSheet), findsNothing);
     });
   }
@@ -122,7 +128,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(DraggableScrollableSheet), findsNothing);
-    expect(find.text('Scan & Charge'), findsOneWidget);
+    expect(find.text('Charge now'), findsOneWidget);
     expect(find.text('Sunvine Solar Hub — Kalawad Rd'), findsOneWidget);
   });
 }

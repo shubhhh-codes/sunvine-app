@@ -21,11 +21,28 @@ class MapClusterItem {
   PrototypeStation get primaryStation => stations.first;
 }
 
-/// Groups nearby stations into clusters when the map is zoomed out.
+/// Zoom threshold below which singletons render as minimal dots and nearby
+/// stations merge into clusters.
+const double kDotZoomThreshold = 12.5;
+
+/// Formats cluster counts compactly (e.g., 1300 -> "1.3k").
+String formatClusterCount(int count) {
+  if (count < 1000) return '$count';
+  final k = count / 1000.0;
+  final formatted = k.toStringAsFixed(1);
+  return formatted.endsWith('.0')
+      ? '${formatted.substring(0, formatted.length - 2)}k'
+      : '${formatted}k';
+}
+
+/// Groups nearby stations into non-overlapping clusters when zoomed out.
+///
+/// Uses Mercator dp-space distance at [zoom] so pills and dots never overlap
+/// on screen, and progressively split apart as the user zooms in.
 List<MapClusterItem> clusterStations({
   required List<PrototypeStation> stations,
   required double zoom,
-  double clusterZoomThreshold = 12.5,
+  double clusterZoomThreshold = kDotZoomThreshold,
 }) {
   if (stations.isEmpty) return const [];
   if (zoom >= clusterZoomThreshold) {
@@ -39,19 +56,61 @@ List<MapClusterItem> clusterStations({
     ];
   }
 
-  // Grid cell size in degrees scales inversely with zoom level.
-  final cellSize = 18.0 / math.pow(2.0, zoom).toDouble();
-  final buckets = <String, List<PrototypeStation>>{};
-  for (final station in stations) {
-    final gx = (station.latitude / cellSize).floor();
-    final gy = (station.longitude / cellSize).floor();
-    final key = '$gx:$gy';
-    buckets.putIfAbsent(key, () => []).add(station);
+  final dpPerDegLng = 256.0 * math.pow(2.0, zoom).toDouble() / 360.0;
+  final groups = <List<PrototypeStation>>[
+    for (final s in stations) [s],
+  ];
+  final lats = <double>[for (final s in stations) s.latitude];
+  final lngs = <double>[for (final s in stations) s.longitude];
+
+  bool overlaps(int a, int b) {
+    final avgLatRad = ((lats[a] + lats[b]) * 0.5) * math.pi / 180.0;
+    final cosLat = math.cos(avgLatRad).abs().clamp(0.2, 1.0);
+    final dxDp = (lngs[a] - lngs[b]).abs() * dpPerDegLng;
+    final dyDp = (lats[a] - lats[b]).abs() * (dpPerDegLng / cosLat);
+
+    final aCluster = groups[a].length > 1;
+    final bCluster = groups[b].length > 1;
+    final isFarZoom = zoom < 7.0;
+    if (aCluster && bCluster) {
+      return isFarZoom
+          ? (dxDp < 44.0 && dyDp < 24.0)
+          : (dxDp < 58.0 && dyDp < 30.0);
+    }
+    if (aCluster || bCluster) {
+      return isFarZoom
+          ? (dxDp < 28.0 && dyDp < 18.0)
+          : (dxDp < 34.0 && dyDp < 22.0);
+    }
+    return dxDp < 16.0 && dyDp < 16.0;
+  }
+
+  // Repeat greedy merge until no two remaining items overlap on screen.
+  var changed = true;
+  while (changed) {
+    changed = false;
+    for (var i = 0; i < groups.length; i++) {
+      if (groups[i].isEmpty) continue;
+      for (var j = i + 1; j < groups.length; j++) {
+        if (groups[j].isEmpty) continue;
+        if (!overlaps(i, j)) continue;
+
+        final countA = groups[i].length;
+        final countB = groups[j].length;
+        final total = countA + countB;
+        lats[i] = (lats[i] * countA + lats[j] * countB) / total;
+        lngs[i] = (lngs[i] * countA + lngs[j] * countB) / total;
+        groups[i].addAll(groups[j]);
+        groups[j].clear();
+        changed = true;
+      }
+    }
   }
 
   final result = <MapClusterItem>[];
-  for (final entry in buckets.entries) {
-    final group = entry.value;
+  for (var i = 0; i < groups.length; i++) {
+    final group = groups[i];
+    if (group.isEmpty) continue;
     if (group.length == 1) {
       final s = group.first;
       result.add(
@@ -62,16 +121,12 @@ List<MapClusterItem> clusterStations({
         ),
       );
     } else {
-      var latSum = 0.0;
-      var lngSum = 0.0;
-      for (final s in group) {
-        latSum += s.latitude;
-        lngSum += s.longitude;
-      }
+      final key =
+          '${lats[i].toStringAsFixed(3)}_${lngs[i].toStringAsFixed(3)}_${group.length}';
       result.add(
         MapClusterItem(
-          id: 'cluster_${entry.key}_${group.length}',
-          position: LatLng(latSum / group.length, lngSum / group.length),
+          id: 'cluster_$key',
+          position: LatLng(lats[i], lngs[i]),
           stations: group,
         ),
       );

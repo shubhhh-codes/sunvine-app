@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_tokens.dart';
 import '../../../core/network/sunvine_api_client.dart';
-import '../../../shared/widgets/sunvine_widgets.dart';
 import '../../home/presentation/root_shell.dart';
 import '../data/auth_repository.dart';
 
@@ -15,9 +14,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final AuthRepository _authRepo = AuthRepository();
-  final TextEditingController _phoneController = TextEditingController(
-    text: '9876543210',
-  );
+  final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _otpController = TextEditingController();
   bool _acceptedTerms = true;
   bool _otpRequested = false;
@@ -96,19 +93,37 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     children: [
                       const SizedBox(height: 36),
-                      const SunvineWordmark(fontSize: 36),
-                      const SizedBox(height: 18),
-                      Text(
-                        'Electric vehicle charging station for everyone.\nDiscover. Charge. Pay.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: SunvinePalette.of(context).textPrimary,
-                          fontSize: 15,
-                          height: 1.45,
-                          fontWeight: FontWeight.w500,
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: SunvineColors.navy,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Icon(
+                          Icons.bolt_rounded,
+                          color: SunvineColors.primary,
+                          size: 32,
                         ),
                       ),
-                      const SizedBox(height: 44),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Sunvine EV',
+                        style: TextStyle(
+                          color: SunvinePalette.of(context).textPrimary,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Charge fast across India',
+                        style: TextStyle(
+                          color: SunvinePalette.of(context).textSecondary,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      const SizedBox(height: 36),
                       TextField(
                         controller: _phoneController,
                         keyboardType: TextInputType.phone,
@@ -122,14 +137,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text('🇮🇳', style: TextStyle(fontSize: 18)),
-                                SizedBox(width: 6),
                                 Text(
                                   '+91',
                                   style: TextStyle(
                                     color: SunvineColors.textSecondary,
                                     fontSize: 16,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ],
@@ -185,13 +198,40 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ],
                       const SizedBox(height: 20),
-                      PrimaryButton(
-                        label: _loading
-                            ? 'Please wait...'
-                            : (_otpRequested ? 'Verify OTP' : 'Continue'),
-                        onPressed: _acceptedTerms && !_loading
-                            ? (_otpRequested ? _verifyOtp : _requestOtp)
-                            : null,
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: ElevatedButton.icon(
+                          onPressed: _acceptedTerms && !_loading
+                              ? (_otpRequested ? _verifyOtp : _requestOtp)
+                              : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: SunvinePalette.of(context)
+                                .chipSelectedBg,
+                            foregroundColor: SunvinePalette.of(context)
+                                .chipSelectedFg,
+                            elevation: 0,
+                            shape: const StadiumBorder(),
+                          ),
+                          icon: Icon(
+                            _otpRequested
+                                ? Icons.verified_rounded
+                                : Icons.arrow_forward_rounded,
+                            color: SunvinePalette.of(context).isDark
+                                ? SunvineColors.navy
+                                : SunvineColors.primary,
+                            size: 19,
+                          ),
+                          label: Text(
+                            _loading
+                                ? 'Please wait...'
+                                : (_otpRequested ? 'Verify OTP' : 'Send OTP'),
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                       ),
                       const Spacer(),
                       Row(

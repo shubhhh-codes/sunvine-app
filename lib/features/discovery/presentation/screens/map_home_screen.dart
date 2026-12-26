@@ -176,6 +176,7 @@ class _MapHomeScreenState extends State<MapHomeScreen>
 
   void _focusStation(PrototypeStation station) {
     final d = MapDiscoveryScope.of(context);
+    if (_routeCache.stationId != station.id) _routeCache.clear();
     d.openDetailStage(station.id);
     _refreshPreviewRoute(d, target: station);
   }
@@ -183,18 +184,17 @@ class _MapHomeScreenState extends State<MapHomeScreen>
   Future<void> _refreshPreviewRoute(
     MapDiscoveryController d, {
     PrototypeStation? target,
-  }) async {
-    final ok = await _routeCache.refresh(
-      origin: d.userLocation,
-      stations: d.filteredStations,
-      selectedStationId: d.selectedStationId,
-      target: target,
-    );
-    if (ok && mounted) {
-      setState(() {});
-      await fitGoogleMapToRouteBounds(_mapController, _routeCache.points);
-    }
-  }
+  }) => refreshPreviewRouteForDiscovery(
+    cache: _routeCache,
+    origin: d.userLocation,
+    stations: d.filteredStations,
+    selectedStationId: d.selectedStationId,
+    mapController: _mapController,
+    onRoadDistance: d.setSelectedRoadDistance,
+    isMounted: () => mounted,
+    onUiUpdate: () => setState(() {}),
+    target: target,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -221,6 +221,7 @@ class _MapHomeScreenState extends State<MapHomeScreen>
       onCameraMoveStarted: discovery.markAreaSearchNeeded,
       onCameraPositionChanged: (pos) {
         discovery.updateCamera(pos.target, pos.zoom);
+        if (discovery.flowStage == MapFlowStage.detail) return;
         _autoFetchTimer?.cancel();
         _autoFetchTimer = Timer(const Duration(milliseconds: 550), () {
           if (mounted) _searchVisibleArea();

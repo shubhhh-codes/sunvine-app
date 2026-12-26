@@ -62,6 +62,29 @@ class PrototypeStation {
   final String? logoUrl;
 
   bool get available => status == StationStatus.available;
+
+  PrototypeStation copyWith({String? distanceKm, int? etaMinutes}) {
+    return PrototypeStation(
+      id: id,
+      name: name,
+      address: address,
+      fullAddress: fullAddress,
+      distanceKm: distanceKm ?? this.distanceKm,
+      connectors: connectors,
+      status: status,
+      freePorts: freePorts,
+      totalPorts: totalPorts,
+      maxKw: maxKw,
+      pricePerKwh: pricePerKwh,
+      etaMinutes: etaMinutes ?? this.etaMinutes,
+      open247: open247,
+      isSunvineOwned: isSunvineOwned,
+      latitude: latitude,
+      longitude: longitude,
+      chargers: chargers,
+      logoUrl: logoUrl,
+    );
+  }
 }
 
 const double prototypeUserLat = 22.2950;

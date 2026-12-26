@@ -7,6 +7,7 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../data/prototype_stations.dart';
 import '../../data/station_clustering.dart';
 import 'map_marker_icons.dart';
+import 'osm_map_badges.dart';
 
 class OsmMapCanvas extends StatefulWidget {
   const OsmMapCanvas({
@@ -141,7 +142,7 @@ class _OsmMapCanvasState extends State<OsmMapCanvas> {
               point: const LatLng(prototypeUserLat, prototypeUserLng),
               width: 48,
               height: 48,
-              child: _UserLocationMarker(),
+              child: const OsmUserLocationMarker(),
             ),
             for (final item in ordered)
               if (item.isCluster)
@@ -150,14 +151,14 @@ class _OsmMapCanvasState extends State<OsmMapCanvas> {
                     item.position.latitude,
                     item.position.longitude,
                   ),
-                  width: 48,
-                  height: 48,
+                  width: 62,
+                  height: 26,
                   child: GestureDetector(
                     onTap: () => widget.mapController?.move(
                       LatLng(item.position.latitude, item.position.longitude),
                       (_zoom + 2.0).clamp(10.0, 17.0),
                     ),
-                    child: _ClusterBadge(count: item.count),
+                    child: OsmClusterBadge(count: item.count),
                   ),
                 )
               else
@@ -170,9 +171,37 @@ class _OsmMapCanvasState extends State<OsmMapCanvas> {
 
   Marker _buildStationMarker(PrototypeStation station) {
     final selected = station.id == widget.selectedStationId;
+    final minimalDot = _zoom < kDotZoomThreshold;
     final fill = selected
         ? SunvineColors.primary
         : MapMarkerIcons.colorForStatus(station.status);
+    if (minimalDot) {
+      final dotSize = selected ? 18.0 : 14.0;
+      final dotFill = station.status == StationStatus.busy
+          ? const Color(0xFFF97316)
+          : SunvineColors.primary;
+      return Marker(
+        point: LatLng(station.latitude, station.longitude),
+        width: dotSize,
+        height: dotSize,
+        child: GestureDetector(
+          onTap: () => widget.onSelectStation(station),
+          child: Container(
+            decoration: BoxDecoration(
+              color: dotFill,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? SunvineColors.navy : Colors.white,
+                width: 2,
+              ),
+              boxShadow: const [
+                BoxShadow(color: Color(0x40000712), blurRadius: 4),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Marker(
       point: LatLng(station.latitude, station.longitude),
       width: selected ? 52 : 44,
@@ -206,66 +235,6 @@ class _OsmMapCanvasState extends State<OsmMapCanvas> {
               size: selected ? 24 : 20,
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ClusterBadge extends StatelessWidget {
-  const _ClusterBadge({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: SunvineColors.navy,
-        shape: BoxShape.circle,
-        border: Border.all(color: SunvineColors.primary, width: 3),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x40000712),
-            blurRadius: 8,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        '$count',
-        style: const TextStyle(
-          color: SunvineColors.primary,
-          fontWeight: FontWeight.w800,
-          fontSize: 15,
-        ),
-      ),
-    );
-  }
-}
-
-class _UserLocationMarker extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: SunvineColors.primary.withValues(alpha: 0.28),
-        shape: BoxShape.circle,
-      ),
-      alignment: Alignment.center,
-      child: Container(
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          color: SunvineColors.navy,
-          shape: BoxShape.circle,
-          border: Border.all(color: SunvineColors.primary, width: 2.5),
-        ),
-        child: const Icon(
-          Icons.directions_car_rounded,
-          color: Colors.white,
-          size: 15,
         ),
       ),
     );

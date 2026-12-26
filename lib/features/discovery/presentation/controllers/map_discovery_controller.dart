@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/network/sunvine_api_client.dart';
 import '../../data/prototype_stations.dart';
 import '../../data/stations_repository.dart';
+import 'map_camera_helper.dart';
 
 /// Navigation stages for the Nawgati-style 3-state discovery map flow.
 enum MapFlowStage { home, list, detail }
@@ -38,6 +39,7 @@ class MapDiscoveryController extends ChangeNotifier {
   bool _hasLoadedOnce = false;
   bool _hasPendingAreaSearch = false;
   String? _stationsError;
+  final Map<String, RoadDistanceEntry> _roadDistances = {};
 
   String get selectedVehicle => _selectedVehicle;
   bool get onlyAvailable => _onlyAvailable;
@@ -66,33 +68,48 @@ class MapDiscoveryController extends ChangeNotifier {
   int get sunvineCount => _stations.where((s) => s.isSunvineOwned).length;
 
   List<PrototypeStation> get filteredStations {
-    return _stations.where((s) {
-      if (_onlyAvailable && !s.available) return false;
-      if (_onlyFast && !s.connectors.contains('DC')) return false;
-      if (_onlySunvineOwned && !s.isSunvineOwned) return false;
-      if (_connectorFilter != null &&
-          !s.connectors.any(
-            (c) => c.toUpperCase().contains(_connectorFilter!.toUpperCase()),
-          ) &&
-          !s.chargers.any(
-            (c) => c.connectorType.toUpperCase().contains(
-              _connectorFilter!.toUpperCase(),
-            ),
-          )) {
-        return false;
+    final result = <PrototypeStation>[];
+    for (final raw in _stations) {
+      final s = applyEffectiveStationDistance(
+        raw,
+        roadDistances: _roadDistances,
+        selectedStationId: _selectedStationId,
+      );
+      if (matchesStationFilters(
+        s,
+        onlyAvailable: _onlyAvailable,
+        onlyFast: _onlyFast,
+        onlySunvineOwned: _onlySunvineOwned,
+        connectorFilter: _connectorFilter,
+        minPowerKw: _minPowerKw,
+        maxDistanceKm: _maxDistanceKm,
+      )) {
+        result.add(s);
       }
-      if (_minPowerKw > 0 && s.maxKw < _minPowerKw) return false;
-      if (_maxDistanceKm != null) {
-        final km = _parseKm(s.distanceKm);
-        if (km != null && km > _maxDistanceKm!) return false;
-      }
-      return true;
-    }).toList();
+    }
+    return result;
   }
 
-  double? _parseKm(String text) {
-    final m = RegExp(r'(\d+(?:\.\d+)?)').firstMatch(text);
-    return m == null ? null : double.tryParse(m.group(1)!);
+  void setSelectedRoadDistance(
+    String? stationId,
+    int? distanceMeters, {
+    int? durationSeconds,
+  }) {
+    if (stationId == null || distanceMeters == null) return;
+    _roadDistances[stationId] = (
+      distanceMeters: distanceMeters,
+      durationSeconds: durationSeconds ?? 0,
+    );
+    notifyListeners();
+  }
+
+  Future<void> _refreshRoadMatrix() async {
+    final updated = await populateRoadDistanceMatrix(
+      origin: _userLocation,
+      stations: _stations,
+      roadDistances: _roadDistances,
+    );
+    if (updated) notifyListeners();
   }
 
   Future<void> loadRemoteStations({
@@ -119,6 +136,7 @@ class MapDiscoveryController extends ChangeNotifier {
       _stations = remote;
       _hasLoadedOnce = true;
       _ensureValidSelection();
+      _refreshRoadMatrix();
     } on SunvineApiException catch (err) {
       _stationsError = err.message;
       _hasLoadedOnce = true;
@@ -235,6 +253,7 @@ class MapDiscoveryController extends ChangeNotifier {
   void setUserLocation(LatLng location, {bool hasPermission = true}) {
     _userLocation = location;
     _hasLocationPermission = hasPermission;
+    _refreshRoadMatrix();
     notifyListeners();
   }
 

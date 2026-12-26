@@ -46,10 +46,6 @@ class RouteService {
   const RouteService();
 
   static const String _apiKey = String.fromEnvironment('GOOGLE_MAPS_API_KEY');
-  static const String _appEnv = String.fromEnvironment(
-    'APP_ENV',
-    defaultValue: 'development',
-  );
 
   Future<NavigationRoute> fetchRoute({
     required LatLng origin,
@@ -97,7 +93,8 @@ class RouteService {
         'origin': _waypoint(origin),
         'destination': _waypoint(destination),
         'travelMode': 'DRIVE',
-        'routingPreference': 'TRAFFIC_AWARE',
+        'routingPreference': 'TRAFFIC_UNAWARE',
+        'polylineQuality': 'HIGH_QUALITY',
         'languageCode': 'en-IN',
         'units': 'METRIC',
       }),
@@ -105,9 +102,6 @@ class RouteService {
 
     final response = await request.close();
     final body = await utf8.decodeStream(response);
-    if (response.statusCode == 403 && _appEnv != 'production') {
-      return _fetchOsrmDevFallback(client, origin, destination);
-    }
     if (response.statusCode != 200) {
       throw RouteFetchException(
         'Routes API error (${response.statusCode}): ${_extractError(body)}',
@@ -163,123 +157,6 @@ class RouteService {
     );
   }
 
-  Future<NavigationRoute> _fetchOsrmDevFallback(
-    HttpClient client,
-    LatLng origin,
-    LatLng destination,
-  ) async {
-    final path =
-        '/route/v1/driving/'
-        '${origin.longitude},${origin.latitude};'
-        '${destination.longitude},${destination.latitude}';
-    final uri = Uri.https('router.project-osrm.org', path, {
-      'overview': 'full',
-      'geometries': 'polyline',
-      'steps': 'true',
-    });
-    final request = await client.getUrl(uri);
-    final response = await request.close();
-    final body = await utf8.decodeStream(response);
-    if (response.statusCode != 200) {
-      throw RouteFetchException(
-        'OSRM dev route error (${response.statusCode}).',
-      );
-    }
-
-    final json = jsonDecode(body) as Map<String, dynamic>;
-    if (json['code'] != 'Ok') {
-      throw RouteFetchException('OSRM route failed: ${json['code']}');
-    }
-    final routes = json['routes'] as List<dynamic>? ?? const [];
-    if (routes.isEmpty) {
-      throw const RouteFetchException('No driving route found to station.');
-    }
-    return _parseOsrmRoute(routes.first as Map<String, dynamic>, destination);
-  }
-
-  NavigationRoute _parseOsrmRoute(
-    Map<String, dynamic> route,
-    LatLng destination,
-  ) {
-    final points = decodeEncodedPolyline(route['geometry'] as String);
-    final distance = (route['distance'] as num?)?.round() ?? 0;
-    final duration = (route['duration'] as num?)?.round() ?? 0;
-    final legs = route['legs'] as List<dynamic>? ?? const [];
-    final steps = <RouteStep>[];
-
-    if (legs.isNotEmpty) {
-      final rawSteps =
-          (legs.first as Map<String, dynamic>)['steps'] as List<dynamic>? ??
-          const [];
-      for (var i = 0; i < rawSteps.length; i++) {
-        final s = rawSteps[i] as Map<String, dynamic>;
-        final maneuver = s['maneuver'] as Map<String, dynamic>? ?? const {};
-        final type = (maneuver['type'] as String? ?? 'continue').toLowerCase();
-        if (type == 'arrive') continue;
-        final modifier = (maneuver['modifier'] as String? ?? '').toLowerCase();
-        final road = (s['name'] as String? ?? '').trim();
-        final endLocation = _nextStepLocation(rawSteps, i, destination);
-        steps.add(
-          RouteStep(
-            instruction: _osrmInstruction(type, modifier, road),
-            maneuver: _osrmManeuver(type, modifier),
-            distanceMeters: (s['distance'] as num?)?.round() ?? 0,
-            endLocation: endLocation,
-          ),
-        );
-      }
-    }
-
-    return NavigationRoute(
-      points: points,
-      distanceMeters: distance,
-      durationSeconds: duration,
-      steps: steps,
-    );
-  }
-
-  LatLng _nextStepLocation(List<dynamic> rawSteps, int i, LatLng fallback) {
-    if (i + 1 >= rawSteps.length) return fallback;
-    final nextStep = rawSteps[i + 1] as Map<String, dynamic>;
-    final nextManeuver = nextStep['maneuver'] as Map<String, dynamic>?;
-    final loc = nextManeuver?['location'] as List<dynamic>?;
-    if (loc == null || loc.length < 2) return fallback;
-    return LatLng((loc[1] as num).toDouble(), (loc[0] as num).toDouble());
-  }
-
-  String _osrmInstruction(String type, String modifier, String road) {
-    final action = switch (type) {
-      'depart' => 'Head',
-      'roundabout' || 'rotary' => 'Enter roundabout',
-      'merge' => 'Merge',
-      'fork' => 'Keep',
-      'end of road' => 'Turn',
-      _ when modifier.contains('uturn') => 'Make a U-turn',
-      _ when modifier.contains('left') || modifier.contains('right') => 'Turn',
-      _ => 'Continue',
-    };
-    final dir = modifier.isNotEmpty && !modifier.contains('uturn')
-        ? ' $modifier'
-        : '';
-    final onto = road.isNotEmpty ? ' onto $road' : '';
-    return '$action$dir$onto'.trim();
-  }
-
-  String _osrmManeuver(String type, String modifier) {
-    if (modifier.contains('uturn')) return 'UTURN_LEFT';
-    if (type.contains('roundabout') || type.contains('rotary')) {
-      return 'ROUNDABOUT_RIGHT';
-    }
-    if (modifier == 'slight left') return 'TURN_SLIGHT_LEFT';
-    if (modifier == 'slight right') return 'TURN_SLIGHT_RIGHT';
-    if (modifier == 'sharp left') return 'TURN_SHARP_LEFT';
-    if (modifier == 'sharp right') return 'TURN_SHARP_RIGHT';
-    if (modifier.contains('left')) return 'TURN_LEFT';
-    if (modifier.contains('right')) return 'TURN_RIGHT';
-    if (type == 'merge') return 'MERGE';
-    return 'STRAIGHT';
-  }
-
   Map<String, dynamic> _waypoint(LatLng point) => {
     'location': {
       'latLng': {'latitude': point.latitude, 'longitude': point.longitude},
@@ -293,6 +170,68 @@ class RouteService {
       return err?['message'] as String? ?? body;
     } on FormatException {
       return body;
+    }
+  }
+
+  /// Fetches exact Google Maps driving distance and duration for [destinations].
+  Future<Map<int, ({int distanceMeters, int durationSeconds})>>
+  fetchRouteMatrix({
+    required LatLng origin,
+    required List<LatLng> destinations,
+  }) async {
+    if (destinations.isEmpty ||
+        _apiKey.isEmpty ||
+        _apiKey == 'YOUR_GOOGLE_MAPS_API_KEY') {
+      return const {};
+    }
+    final batch = destinations.take(25).toList();
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final uri = Uri.parse(
+        'https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix',
+      );
+      final request = await client.postUrl(uri);
+      request.headers.contentType = ContentType.json;
+      request.headers.set('X-Goog-Api-Key', _apiKey);
+      request.headers.set(
+        'X-Goog-FieldMask',
+        'originIndex,destinationIndex,distanceMeters,duration,condition',
+      );
+      request.write(
+        jsonEncode({
+          'origins': [
+            {'waypoint': _waypoint(origin)},
+          ],
+          'destinations': [
+            for (final d in batch) {'waypoint': _waypoint(d)},
+          ],
+          'travelMode': 'DRIVE',
+          'routingPreference': 'TRAFFIC_UNAWARE',
+          'units': 'METRIC',
+        }),
+      );
+      final response = await request.close();
+      final body = await utf8.decodeStream(response);
+      if (response.statusCode != 200) return const {};
+      final rows = jsonDecode(body) as List<dynamic>? ?? const [];
+      final out = <int, ({int distanceMeters, int durationSeconds})>{};
+      for (final raw in rows) {
+        final row = raw as Map<String, dynamic>;
+        if (row['condition'] != 'ROUTE_EXISTS') continue;
+        final idx = (row['destinationIndex'] as num?)?.toInt();
+        final dist = (row['distanceMeters'] as num?)?.toInt();
+        final durStr = row['duration'] as String? ?? '0s';
+        final dur = int.tryParse(durStr.replaceAll('s', '')) ?? 0;
+        if (idx != null && dist != null) {
+          out[idx] = (distanceMeters: dist, durationSeconds: dur);
+        }
+      }
+      return out;
+    } on SocketException {
+      return const {};
+    } finally {
+      client.close(force: true);
     }
   }
 }

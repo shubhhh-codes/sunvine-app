@@ -78,7 +78,7 @@ function Resolve-WirelessTarget {
     foreach ($line in $mdnsOut) {
       if ($line -match "^(adb-$serial-\S+)\s+_adb-tls-connect\._tcp\s+(\S+)") {
         $endpoint = $Matches[2]
-        Write-Host "Connecting to $label via mDNS ($endpoint)..."
+        Write-Information "Connecting to $label via mDNS ($endpoint)..." -InformationAction Continue
         & adb connect $endpoint | Out-Null
         Start-Sleep -Seconds 1
         $seed = $endpoint
@@ -96,12 +96,12 @@ function Resolve-WirelessTarget {
     throw "Could not determine Wi-Fi IP (wlan0) for $label ($seed). Ensure Wi-Fi is connected."
   }
 
-  Write-Host "Switching $label ($seed) to tcpip $Port..."
+  Write-Information "Switching $label ($seed) to tcpip $Port..." -InformationAction Continue
   & adb -s $seed tcpip $Port | Out-Null
   Start-Sleep -Seconds 2
 
   $tcpTarget = "${ip}:${Port}"
-  Write-Host "Connecting to $tcpTarget..."
+  Write-Information "Connecting to $tcpTarget..." -InformationAction Continue
   $connectOut = & adb connect $tcpTarget 2>&1
   if ($LASTEXITCODE -ne 0) {
     throw "Failed to connect to ${tcpTarget}: $connectOut"
@@ -120,7 +120,7 @@ if (-not (Test-Path '.env.local')) {
 }
 
 $deviceTarget = Resolve-WirelessTarget
-Write-Host "Launching Sunvine EV on $label ($deviceTarget)..."
+Write-Output "Launching Sunvine EV on $label ($deviceTarget)..."
 
 & flutter run `
   -d $deviceTarget `
